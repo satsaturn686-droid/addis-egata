@@ -993,28 +993,44 @@ export default function AdminDrawManage() {
     const busy =
       busyDrawId === draw.id;
 
-    if (
+        if (
       draw.status === "draft" ||
       draw.status === "closed"
     ) {
       return (
-        <button
-          type="button"
-          className="draw-action primary"
-          disabled={busy}
-          onClick={() =>
-            void handleOpen(draw)
-          }
-        >
-          {busy
-            ? "በመክፈት ላይ..."
-            : draw.status === "closed"
-              ? "ድጋሚ ክፈት"
-              : "ዕጣውን ክፈት"}
-        </button>
+        <div className="action-row">
+          <button
+            type="button"
+            className="draw-action primary"
+            disabled={busy}
+            onClick={() =>
+              void handleOpen(draw)
+            }
+          >
+            {busy
+              ? "በመክፈት ላይ..."
+              : draw.status === "closed"
+                ? "ድጋሚ ክፈት"
+                : "ዕጣውን ክፈት"}
+          </button>
+
+          {draw.status === "closed" ? (
+            <button
+              type="button"
+              className="draw-action primary"
+              disabled={busy}
+              onClick={() =>
+                setConfirmingDraw(draw)
+              }
+            >
+              {busy
+                ? "በማውጣት ላይ..."
+                : "ዕጣ አውጣ"}
+            </button>
+          ) : null}
+        </div>
       );
     }
-
     if (
       draw.status === "open" ||
       draw.status === "full"
