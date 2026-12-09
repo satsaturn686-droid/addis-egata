@@ -74,6 +74,7 @@ router.delete(
           "INVALID_DRAW_ID",
           "DRAW_NOT_FOUND",
           "DRAW_NOT_DELETABLE",
+          "DRAW_HAS_PAID_ENTRIES",
         ]);
 
       if (clientErrors.has(message)) {
@@ -83,7 +84,10 @@ router.delete(
             message ===
             "DRAW_NOT_DELETABLE"
               ? "This draw cannot be deleted because it has already started or has an official result."
-              : "The draw could not be deleted.",
+              : message ===
+                  "DRAW_HAS_PAID_ENTRIES"
+                ? "ይህ ዕጣ የተከፈሉ ወይም ክፍያቸው በመጠባበቅ ላይ ያሉ ቁጥሮች አሉት። መሰረዝ የተሳታፊዎችን ገንዘብ ያጠፋል፤ ስለዚህ አልተፈቀደም።"
+                : "The draw could not be deleted.",
         });
         return;
       }
