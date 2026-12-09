@@ -1,10 +1,25 @@
 import { Router } from "express";
 
 import {
+  requireAdmin,
+  requireTelegramAuth,
+} from "../middleware/auth.js";
+
+import {
   getAdminDrawNumbers,
 } from "../services/admin-draw-numbers.js";
 
 const router = Router();
+
+/*
+ * This endpoint returns every participant's name
+ * and Telegram handle, so it is admin-only,
+ * exactly like the other /admin/* routers.
+ */
+router.use(
+  requireTelegramAuth,
+  requireAdmin,
+);
 
 router.get(
   "/:drawId/numbers",
