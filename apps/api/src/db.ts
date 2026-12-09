@@ -21,6 +21,22 @@ export const pool: Pool | null = databaseUrl
     })
   : null;
 
+/*
+ * Neon drops idle connections when its compute
+ * suspends. pg reports that as an "error" event on
+ * the pool; without a listener Node would crash.
+ * The pool discards the broken client and opens a
+ * new one on the next query.
+ */
+if (pool) {
+  pool.on("error", (error: Error) => {
+    console.error(
+      "Unexpected error on an idle database client:",
+      error.message,
+    );
+  });
+}
+
 export async function query<
   T extends QueryResultRow = QueryResultRow,
 >(
