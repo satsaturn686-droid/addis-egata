@@ -95,6 +95,46 @@ export async function deleteAdminDraw(
     }
 
     /*
+     * A draw that holds real money must never be
+     * deleted: deleting it would erase the entries
+     * and payments of participants who already paid
+     * (or are waiting for approval) without any refund.
+     */
+    const moneyCheck =
+      await client.query(
+        `
+          SELECT 1
+          FROM entries e
+          WHERE e.draw_id = $1
+            AND (
+              e.status IN (
+                'paid',
+                'pending_payment'
+              )
+              OR EXISTS (
+                SELECT 1
+                FROM payments p
+                WHERE p.entry_id = e.id
+                  AND p.status IN (
+                    'pending',
+                    'approved'
+                  )
+              )
+            )
+          LIMIT 1
+        `,
+        [normalizedDrawId],
+      );
+
+    if (
+      (moneyCheck.rowCount ?? 0) > 0
+    ) {
+      throw new Error(
+        "DRAW_HAS_PAID_ENTRIES",
+      );
+    }
+
+    /*
      * Delete payments first because payments
      * reference entries.
      */
