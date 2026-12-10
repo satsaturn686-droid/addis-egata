@@ -104,6 +104,7 @@ const [liveOverlayOpen, setLiveOverlayOpen] = useState(false);
 const mountedRef = useRef(true);
 const loadingRef = useRef(false);
 const previousLiveDrawIdRef = useRef<string | null>(null);
+const clearLiveTimerRef = useRef<number | null>(null);
 
 const loadResults = useCallback(async () => {
 if (loadingRef.current) return;
@@ -149,6 +150,11 @@ try {
     const currentLive = liveOutcome.value;
 
     if (currentLive) {
+      if (clearLiveTimerRef.current !== null) {
+        window.clearTimeout(clearLiveTimerRef.current);
+        clearLiveTimerRef.current = null;
+      }
+
       const isNewDraw =
         previousLiveDrawIdRef.current !== currentLive.drawId;
 
@@ -157,6 +163,18 @@ try {
 
       if (isNewDraw) {
         setLiveOverlayOpen(true);
+      }
+    } else if (previousLiveDrawIdRef.current !== null) {
+      // The draw just finished. Keep the live screen open for a
+      // while so the last winner and the final list can be seen.
+      if (clearLiveTimerRef.current === null) {
+        clearLiveTimerRef.current = window.setTimeout(() => {
+          clearLiveTimerRef.current = null;
+          setActiveLiveDrawId(null);
+          previousLiveDrawIdRef.current = null;
+          setLiveDraw(null);
+          setLiveOverlayOpen(false);
+        }, 25000);
       }
     } else {
       setActiveLiveDrawId(null);
@@ -262,7 +280,7 @@ if (!liveDraw || liveDraw.status !== "completed") return;
 
 const timer = window.setTimeout(() => {
   setLiveOverlayOpen(false);
-}, 3500);
+}, 26000);
 
 return () => window.clearTimeout(timer);
 
