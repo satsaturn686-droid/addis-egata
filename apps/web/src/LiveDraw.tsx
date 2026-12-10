@@ -42,8 +42,10 @@ function getWinnerName(
 
 function WinnerBall({
   winner,
+  total,
 }: {
   winner: PublicWinner;
+  total: number;
 }) {
   return (
     <div
@@ -72,6 +74,25 @@ function WinnerBall({
             100% {
               opacity: 1;
               transform: scale(1) rotate(0deg);
+            }
+          }
+
+          @keyframes liveBallDrop {
+            0% {
+              opacity: 0;
+              transform: translateY(-150px) scale(0.5) rotate(-120deg);
+            }
+            55% {
+              opacity: 1;
+              transform: translateY(14px) scale(1.04) rotate(8deg);
+            }
+            75% {
+              opacity: 1;
+              transform: translateY(-8px) scale(1) rotate(-3deg);
+            }
+            100% {
+              opacity: 1;
+              transform: translateY(0) scale(1) rotate(0deg);
             }
           }
 
@@ -106,6 +127,23 @@ function WinnerBall({
       />
 
       <div
+        className="live-ball-badge"
+        style={{
+          position: "relative",
+          zIndex: 1,
+          padding: "6px 16px",
+          borderRadius: "999px",
+          background: "rgba(214,166,59,0.2)",
+          border: "1px solid rgba(214,166,59,0.6)",
+          fontWeight: 900,
+          fontSize: "18px",
+        }}
+      >
+        🎱 {winner.rank}ኛ ዕጣ
+        {total > 0 ? ` ከ${total}` : ""}
+      </div>
+
+      <div
         className="live-ball"
         aria-label={`የ${winner.rank}ኛ ዕጣ ቁጥር ${winner.number}`}
         style={{
@@ -123,7 +161,7 @@ function WinnerBall({
           boxShadow:
             "inset -18px -22px 35px rgba(0,0,0,0.25), inset 14px 12px 24px rgba(255,255,255,0.72), 0 18px 45px rgba(0,0,0,0.25)",
           animation:
-            "liveBallReveal 700ms cubic-bezier(.2,.8,.2,1)",
+            "liveBallDrop 900ms cubic-bezier(.2,.8,.2,1)",
         }}
       >
         <strong
@@ -149,7 +187,7 @@ function WinnerBall({
           textAlign: "center",
         }}
       >
-        🎱 {winner.rank}ኛ ዕጣ — አሸናፊ ቁጥር
+        አሸናፊ ቁጥር
       </span>
 
       <strong
@@ -179,6 +217,161 @@ function WinnerBall({
   );
 }
 
+function BingoMachine({
+  nextRank,
+  total,
+}: {
+  nextRank: number;
+  total: number;
+}) {
+  const colors = [
+    "#e74c3c",
+    "#f1c40f",
+    "#3498db",
+    "#2ecc71",
+    "#9b59b6",
+    "#e67e22",
+    "#1abc9c",
+    "#ecf0f1",
+    "#fd79a8",
+    "#00cec9",
+  ];
+
+  const balls = Array.from(
+    { length: 12 },
+    (_, index) => {
+      const angle =
+        (index / 12) * Math.PI * 2;
+      const radius = 28 + (index % 3) * 9;
+
+      return {
+        left:
+          50 + Math.cos(angle) * radius,
+        top:
+          50 + Math.sin(angle) * radius,
+        color:
+          colors[index % colors.length],
+        delay: (index % 6) * 0.09,
+      };
+    },
+  );
+
+  return (
+    <div
+      className="live-machine"
+      style={{
+        display: "flex",
+        flexDirection: "column",
+        alignItems: "center",
+        gap: "10px",
+        padding: "18px 0 12px",
+      }}
+    >
+      <style>
+        {`
+          @keyframes liveDrumSpin {
+            to { transform: rotate(360deg); }
+          }
+
+          @keyframes liveDrumBall {
+            0% { transform: translate(0, 0); }
+            25% { transform: translate(10px, -14px); }
+            50% { transform: translate(-9px, 8px); }
+            75% { transform: translate(12px, 12px); }
+            100% { transform: translate(0, 0); }
+          }
+
+          @keyframes liveDrumShake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-2px); }
+            75% { transform: translateX(2px); }
+          }
+        `}
+      </style>
+
+      <div
+        style={{
+          padding: "6px 16px",
+          borderRadius: "999px",
+          background: "rgba(214,166,59,0.2)",
+          border:
+            "1px solid rgba(214,166,59,0.6)",
+          fontWeight: 900,
+          fontSize: "18px",
+        }}
+      >
+        🎱 {nextRank}ኛ ዕጣ
+        {total > 0 ? ` ከ${total}` : ""}
+        {" "}እየተቀላቀለ ነው
+      </div>
+
+      <div
+        aria-hidden="true"
+        style={{
+          position: "relative",
+          width: "clamp(170px, 48vw, 220px)",
+          height: "clamp(170px, 48vw, 220px)",
+          borderRadius: "50%",
+          border:
+            "6px solid rgba(255,255,255,0.4)",
+          background:
+            "radial-gradient(circle at 32% 25%, rgba(255,255,255,0.35), rgba(255,255,255,0.06) 60%, rgba(0,0,0,0.25) 100%)",
+          boxShadow:
+            "inset 0 0 30px rgba(255,255,255,0.18), 0 14px 36px rgba(0,0,0,0.3)",
+          overflow: "hidden",
+          animation:
+            "liveDrumShake 0.18s linear infinite",
+        }}
+      >
+        <div
+          style={{
+            position: "absolute",
+            inset: 0,
+            animation:
+              "liveDrumSpin 1.1s linear infinite",
+          }}
+        >
+          {balls.map((ball, index) => (
+            <span
+              key={index}
+              style={{
+                position: "absolute",
+                left: `${ball.left}%`,
+                top: `${ball.top}%`,
+                width: "30px",
+                height: "30px",
+                marginLeft: "-15px",
+                marginTop: "-15px",
+                borderRadius: "50%",
+                background: `radial-gradient(circle at 32% 28%, #ffffff 0%, ${ball.color} 55%, rgba(0,0,0,0.45) 100%)`,
+                boxShadow:
+                  "0 2px 6px rgba(0,0,0,0.35)",
+                animation: `liveDrumBall 0.45s ease-in-out ${ball.delay}s infinite`,
+              }}
+            />
+          ))}
+        </div>
+      </div>
+
+      <div
+        aria-hidden="true"
+        style={{
+          width: "46px",
+          height: "14px",
+          marginTop: "-6px",
+          borderRadius: "0 0 10px 10px",
+          background:
+            "rgba(255,255,255,0.28)",
+        }}
+      />
+
+      <strong style={{ fontSize: "16px" }}>
+        ዕጣው ሲወጣ ይጠብቁ...
+      </strong>
+    </div>
+  );
+}
+
 function WinnerRow({
   winner,
   revealed,
@@ -197,13 +390,34 @@ function WinnerRow({
       ]
         .filter(Boolean)
         .join(" ")}
+      style={{
+        display: "flex",
+        flexDirection: "column",
+        gap: "3px",
+        padding: "10px 14px",
+        borderRadius: "12px",
+        textAlign: "left",
+        opacity: revealed ? 1 : 0.65,
+        border: current
+          ? "1px solid rgba(214,166,59,0.7)"
+          : "1px solid rgba(128,128,128,0.25)",
+        background: current
+          ? "rgba(214,166,59,0.12)"
+          : "rgba(128,128,128,0.06)",
+      }}
     >
-      <div className="live-winner-rank">
-        {revealed ? `#${winner.rank}` : "?"}
+      <div
+        className="live-winner-rank"
+        style={{
+          fontWeight: 900,
+          fontSize: "15px",
+        }}
+      >
+        #{winner.rank}ኛ ዕጣ አሸናፊ
       </div>
 
       <div className="live-winner-number">
-        <span>ቁጥር</span>
+        <span>ቁጥር </span>
 
         <strong>
           {revealed
@@ -213,6 +427,12 @@ function WinnerRow({
       </div>
 
       <div className="live-winner-user">
+        <small style={{ opacity: 0.75 }}>
+          የዕጣ አሸናፊ ስም
+        </small>
+
+        <br />
+
         <strong>
           {revealed
             ? getWinnerName(
@@ -222,6 +442,8 @@ function WinnerRow({
               )
             : "አሸናፊው እየተጠበቀ ነው"}
         </strong>
+
+        <br />
 
         <small>
           {revealed
@@ -358,13 +580,24 @@ function WinnerClaimButton({
 
 function CompletedDraw({
   result,
+  instant = false,
 }: {
   result: PublicDrawResult;
+  instant?: boolean;
 }) {
   const [visibleCount, setVisibleCount] =
-    useState(0);
+    useState(
+      instant ? result.winners.length : 0,
+    );
 
   useEffect(() => {
+    if (instant) {
+      setVisibleCount(
+        result.winners.length,
+      );
+      return;
+    }
+
     setVisibleCount(0);
 
     if (result.winners.length === 0) {
@@ -398,6 +631,7 @@ function CompletedDraw({
   }, [
     result.drawId,
     result.winners.length,
+    instant,
   ]);
 
   const latestWinner =
@@ -443,6 +677,7 @@ function CompletedDraw({
       {latestWinner ? (
         <WinnerBall
           winner={latestWinner}
+          total={result.winners.length}
         />
       ) : (
         <div className="live-draw-waiting">
@@ -572,14 +807,33 @@ function LiveDrawing({
         )
       : 0;
 
+  const nextRevealAtMs =
+    new Date(live.executedAt).getTime() +
+    5000 +
+    live.revealedWinnerCount * 8000;
+
+  const msToNext = nextRevealAtMs - now;
+
+  const nextSeconds = Math.max(
+    0,
+    Math.ceil(msToNext / 1000),
+  );
+
+  const showMachine =
+    live.status === "drawing" &&
+    live.revealedWinnerCount <
+      live.totalWinnerCount &&
+    (live.revealedWinnerCount === 0 ||
+      msToNext <= 3500);
+
   const statusText =
     live.revealedWinnerCount === 0
       ? countdownSeconds > 0
-        ? `የመጀመሪያው አሸናፊ በ${countdownSeconds} ሰከንድ ውስጥ...`
-        : "የመጀመሪያው አሸናፊ እየተገለጠ ነው..."
+        ? `የመጀመሪያው ዕጣ በ${countdownSeconds} ሰከንድ ውስጥ...`
+        : "የመጀመሪያው ዕጣ እየወጣ ነው..."
       : live.revealedWinnerCount <
           live.totalWinnerCount
-        ? "ቀጣዩ አሸናፊ በ8 ሰከንድ ውስጥ..."
+        ? `ቀጣዩ (${live.revealedWinnerCount + 1}ኛ) ዕጣ በ${nextSeconds} ሰከንድ ውስጥ...`
         : "ሁሉም አሸናፊዎች ተገልጠዋል።";
 
   return (
@@ -631,9 +885,17 @@ function LiveDrawing({
         </span>
       </div>
 
-      {currentWinner ? (
+      {showMachine ? (
+        <BingoMachine
+          nextRank={
+            live.revealedWinnerCount + 1
+          }
+          total={live.totalWinnerCount}
+        />
+      ) : currentWinner ? (
         <WinnerBall
           winner={currentWinner}
+          total={live.totalWinnerCount}
         />
       ) : (
         <div className="live-draw-waiting">
@@ -649,7 +911,7 @@ function LiveDrawing({
         </div>
       )}
 
-      {currentWinner ? (
+      {currentWinner || showMachine ? (
         <div className="live-current-status">
           <span>{statusText}</span>
         </div>
@@ -678,30 +940,55 @@ function LiveDrawing({
           }
 
           return (
-            <div
+            <article
               key={`hidden-${index}`}
               className="live-winner-row hidden"
+              style={{
+                display: "flex",
+                flexDirection: "column",
+                gap: "3px",
+                padding: "10px 14px",
+                borderRadius: "12px",
+                textAlign: "left",
+                opacity: 0.65,
+                border:
+                  "1px solid rgba(128,128,128,0.25)",
+                background:
+                  "rgba(128,128,128,0.06)",
+              }}
             >
-              <div className="live-winner-rank">
-                ?
+              <div
+                className="live-winner-rank"
+                style={{
+                  fontWeight: 900,
+                  fontSize: "15px",
+                }}
+              >
+                #{index + 1}ኛ ዕጣ አሸናፊ
               </div>
 
               <div className="live-winner-number">
-                <span>ቁጥር</span>
+                <span>ቁጥር </span>
 
                 <strong>•••</strong>
               </div>
 
               <div className="live-winner-user">
+                <small style={{ opacity: 0.75 }}>
+                  የዕጣ አሸናፊ ስም
+                </small>
+
+                <br />
+
                 <strong>
                   አሸናፊው እየተጠበቀ ነው
                 </strong>
 
-                <small>
-                  በቅርቡ...
-                </small>
+                <br />
+
+                <small>በቅርቡ...</small>
               </div>
-            </div>
+            </article>
           );
         })}
       </div>
@@ -720,49 +1007,90 @@ function LiveDrawing({
 export default function LiveDraw(
   props: LiveDrawProps,
 ) {
-  if (props.live) {
+  const liveState = props.live;
+
+  const [seenDrawingId, setSeenDrawingId] =
+    useState<string | null>(null);
+  const [releasedId, setReleasedId] =
+    useState<string | null>(null);
+
+  useEffect(() => {
     if (
-      props.live.status ===
-      "completed"
+      liveState &&
+      liveState.status === "drawing"
     ) {
+      setSeenDrawingId(liveState.drawId);
+    }
+  }, [liveState?.drawId, liveState?.status]);
+
+  /*
+   * When a draw that was watched live
+   * becomes "completed", keep showing the
+   * last ball for a few seconds before
+   * switching to the final results list.
+   */
+  useEffect(() => {
+    if (
+      !liveState ||
+      liveState.status !== "completed" ||
+      seenDrawingId !== liveState.drawId
+    ) {
+      return;
+    }
+
+    const drawId = liveState.drawId;
+
+    const timer = window.setTimeout(() => {
+      setReleasedId(drawId);
+    }, 8000);
+
+    return () => window.clearTimeout(timer);
+  }, [
+    liveState?.drawId,
+    liveState?.status,
+    seenDrawingId,
+  ]);
+
+  if (props.live) {
+    const live = props.live;
+
+    if (live.status === "completed") {
+      const cameFromLive =
+        seenDrawingId === live.drawId;
+
+      if (
+        cameFromLive &&
+        releasedId !== live.drawId
+      ) {
+        return <LiveDrawing live={live} />;
+      }
+
       return (
         <CompletedDraw
+          instant={cameFromLive}
           result={{
-            drawId:
-              props.live.drawId,
-            drawName:
-              props.live.drawName,
-            prizeType:
-              props.live.prizeType,
-            prizeName:
-              props.live.prizeName,
+            drawId: live.drawId,
+            drawName: live.drawName,
+            prizeType: live.prizeType,
+            prizeName: live.prizeName,
             prizeImageUrl:
-              props.live.prizeImageUrl,
+              live.prizeImageUrl,
             displayedPrizeValue:
-              props.live
-                .displayedPrizeValue,
-            winnerCount:
-              props.live.winnerCount,
+              live.displayedPrizeValue,
+            winnerCount: live.winnerCount,
             eligibleEntryCount:
-              props.live
-                .eligibleEntryCount,
-            executedAt:
-              props.live.executedAt,
+              live.eligibleEntryCount,
+            executedAt: live.executedAt,
             publishedAt:
-              props.live.publishedAt ??
-              props.live.executedAt,
-            winners:
-              props.live.winners,
+              live.publishedAt ??
+              live.executedAt,
+            winners: live.winners,
           }}
         />
       );
     }
 
-    return (
-      <LiveDrawing
-        live={props.live}
-      />
-    );
+    return <LiveDrawing live={live} />;
   }
 
   return (
