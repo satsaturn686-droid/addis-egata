@@ -476,14 +476,17 @@ function CompletedDraw({
             🎉 ሁሉም አሸናፊዎች ተገልጠዋል
           </div>
 
-          {result.winners.map(
-            (winner) => (
-              <WinnerClaimButton
-                key={`claim-${winner.id}`}
-                winner={winner}
-              />
-            ),
-          )}
+          {result.prizeType ===
+          "physical"
+            ? result.winners.map(
+                (winner) => (
+                  <WinnerClaimButton
+                    key={`claim-${winner.id}`}
+                    winner={winner}
+                  />
+                ),
+              )
+            : null}
         </div>
       ) : null}
 
