@@ -139,6 +139,41 @@ export async function creditCashWinnerToWallet(
       };
     }
 
+    /*
+     * If the older Telebirr payout flow already
+     * started for this winner, crediting the wallet
+     * as well would pay the same prize twice.
+     */
+    const payoutResult =
+      await client.query<{
+        status: string;
+      }>(
+        `
+          SELECT status
+          FROM winner_payouts
+          WHERE winner_id = $1
+          FOR UPDATE
+        `,
+        [winnerId],
+      );
+
+    if (
+      payoutResult.rows.length > 0 &&
+      [
+        "awaiting_screenshot",
+        "awaiting_telebirr",
+        "submitted",
+        "approved",
+        "paid",
+      ].includes(
+        payoutResult.rows[0].status,
+      )
+    ) {
+      throw new Error(
+        "WINNER_PAYOUT_ALREADY_IN_PROGRESS",
+      );
+    }
+
     const walletResult =
       await client.query<{
         id: string;
