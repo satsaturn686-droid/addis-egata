@@ -743,13 +743,12 @@ async function sendWinnerClaimNotifications(
       `🥇 ደረጃ: ${winner.rank}ኛ\n` +
       `🎟️ የዕጣ ቁጥር: #${winner.number}\n` +
       `👤 ስም: ${winnerName}\n` +
-      `💰 ሽልማት: ${Number(
-        winner.prize_amount,
-      ).toLocaleString(
-        "en-US",
-      )} ብር\n\n` +
-      "የሽልማት ጥያቄዎን ለመጀመር ከታች ያለውን ቁልፍ ይጫኑ።\n" +
-      "ከዚያ የአሸናፊነትዎን ማረጋገጫ ስክሪንሾት በግል ይላኩ።";
+      `🎁 ያሸነፉት ሽልማት: ${row.prize_name}\n\n` +
+      "የሽልማቱን መቀበያ ለመጀመር ከታች ያለውን ቁልፍ ይጫኑ።\n" +
+      "1️⃣ የአሸናፊነትዎን ማረጋገጫ ስክሪንሾት በግል ይላኩ።\n" +
+      "2️⃣ ከዚያ በኋላ ሽልማቱን የሚቀበሉበትን ሙሉ ስምና ስልክ ቁጥር " +
+      "በዚህ መልኩ ይላኩ:\n" +
+      "ሙሉ ስም | ስልክ ቁጥር";
 
     const sent =
       await sendTelegramWinnerClaimMessage(
