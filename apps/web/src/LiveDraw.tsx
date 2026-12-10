@@ -12,6 +12,10 @@ type LiveDrawProps =
   | { result: PublicDrawResult; live?: never };
 
 function formatMoney(value: number): string {
+  if (value <= 0) {
+    return "የዕቃ ሽልማት";
+  }
+
   return `${value.toLocaleString("en-US")} ብር`;
 }
 
