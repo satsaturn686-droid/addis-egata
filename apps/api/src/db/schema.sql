@@ -310,3 +310,6 @@ CREATE TABLE IF NOT EXISTS referral_audit_logs (
 
 CREATE INDEX IF NOT EXISTS referral_audit_logs_created_idx
   ON referral_audit_logs(created_at);
+
+ALTER TABLE draw_prizes
+  ADD COLUMN IF NOT EXISTS label TEXT;
