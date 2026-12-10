@@ -1,1471 +1,455 @@
-import { pool } from "../db.js";
 
 import {
-  creditCashWinnerToWallet,
-} from "./winner-wallet-payouts.js";
+  useMemo,
+  useState,
+  type ChangeEvent,
+  type FormEvent,
+} from "react";
+import {
+  createAdminDraw,
+  type AdminPrizeInput,
+} from "./admin-draw-api";
 
-export type PublicWinner = {
-  id: string;
-  rank: number;
-  number: number;
-  prizeAmount: number;
-  selectedAt: string;
-  firstName: string | null;
-  lastName: string | null;
-  username: string | null;
+type AdminDrawCreateProps = {
+  onCreated?: () => void;
 };
 
-export type PublicDrawResult = {
-  drawId: string;
-  drawName: string;
-  prizeType: "cash" | "physical";
-  prizeName: string;
-  prizeImageUrl: string | null;
-  displayedPrizeValue: number | null;
-  winnerCount: number;
-  eligibleEntryCount: number;
-  executedAt: string;
-  publishedAt: string;
-  winners: PublicWinner[];
-};
-
-export type LiveDrawState = {
-  drawId: string;
-  drawName: string;
-  status: "drawing" | "completed";
-  prizeType: "cash" | "physical";
-  prizeName: string;
-  prizeImageUrl: string | null;
-  displayedPrizeValue: number | null;
-  winnerCount: number;
-  eligibleEntryCount: number;
-  executedAt: string;
-  publishedAt: string | null;
-  revealedWinnerCount: number;
-  totalWinnerCount: number;
-  winners: PublicWinner[];
-};
-
-type ResultRow = {
-  draw_id: string;
-  draw_name: string;
-  prize_type: "cash" | "physical";
-  prize_name: string;
-  prize_image_url: string | null;
-  displayed_prize_value:
-    | string
-    | number
-    | null;
-  winner_count: number;
-  eligible_entry_count: number;
-  executed_at: string;
-  published_at: string | null;
-};
-
-type WinnerRow = {
-  id: string;
-  rank: number;
-  number: number;
-  prize_amount:
-    | string
-    | number;
-  selected_at: string;
-  first_name: string | null;
-  last_name: string | null;
-  username: string | null;
-};
-
-type WinnerNotificationRow = {
-  winner_id: string;
-  telegram_id:
-    | number
-    | string
-    | null;
-  rank: number;
-  number: number;
-  prize_amount:
-    | string
-    | number;
-  first_name: string | null;
-  last_name: string | null;
-  username: string | null;
-};
-
-const FIRST_REVEAL_DELAY_MS = 5000;
-const REVEAL_INTERVAL_MS = 8000;
-
-const TELEGRAM_BOT_TOKEN =
-  process.env.TELEGRAM_BOT_TOKEN?.trim() ??
-  "";
-
-const MINI_APP_URL =
-  process.env.MINI_APP_URL?.trim() ||
-  "https://addis-egata-web.onrender.com";
-
-function mapWinner(
-  winner: WinnerRow,
-): PublicWinner {
-  return {
-    id: winner.id,
-    rank: winner.rank,
-    number: winner.number,
-    prizeAmount: Number(
-      winner.prize_amount,
-    ),
-    selectedAt:
-      winner.selected_at,
-    firstName:
-      winner.first_name,
-    lastName:
-      winner.last_name,
-    username:
-      winner.username,
-  };
+function formatAmount(value: number): string {
+  return new Intl.NumberFormat("am-ET", {
+    maximumFractionDigits: 2,
+  }).format(value);
 }
 
-function getPrizeValue(
-  value:
-    | string
-    | number
-    | null,
-): number | null {
-  if (value === null) {
-    return null;
-  }
-
-  const numberValue =
-    Number(value);
-
-  return Number.isFinite(
-    numberValue,
-  )
-    ? numberValue
-    : null;
+function buildInitialPrizes(count: number): AdminPrizeInput[] {
+  return Array.from({ length: count }, (_, index) => ({
+    rank: index + 1,
+    amount: 0,
+    label: "",
+  }));
 }
 
-function mapLiveState(
-  row: ResultRow,
-  winners: WinnerRow[],
-  revealedWinners: PublicWinner[],
-  status:
-    | "drawing"
-    | "completed",
-): LiveDrawState {
-  return {
-    drawId: row.draw_id,
-    drawName: row.draw_name,
-    status,
-    prizeType:
-      row.prize_type,
-    prizeName:
-      row.prize_name,
-    prizeImageUrl:
-      row.prize_image_url,
-    displayedPrizeValue:
-      getPrizeValue(
-        row.displayed_prize_value,
+const MAX_IMAGE_SIZE = 2 * 1024 * 1024;
+const ALLOWED_IMAGE_TYPES = [
+  "image/jpeg",
+  "image/png",
+  "image/webp",
+  "image/gif",
+];
+
+export default function AdminDrawCreate({
+  onCreated,
+}: AdminDrawCreateProps) {
+  const [name, setName] = useState("");
+  const [description, setDescription] = useState("");
+  const [prizeType, setPrizeType] =
+    useState<"cash" | "physical">("cash");
+  const [prizeName, setPrizeName] = useState("");
+  const [prizeImageUrl, setPrizeImageUrl] = useState("");
+  const [prizeImageName, setPrizeImageName] = useState("");
+  const [readingPrizeImage, setReadingPrizeImage] = useState(false);
+  const [prizeDescription, setPrizeDescription] = useState("");
+  const [displayedPrizeValue, setDisplayedPrizeValue] = useState("");
+  const [actualPrizeCost, setActualPrizeCost] = useState("");
+  const [totalNumbers, setTotalNumbers] = useState("100");
+  const [entryFee, setEntryFee] = useState("100");
+  const [winnerCount, setWinnerCount] = useState("5");
+  const [uniqueWinners, setUniqueWinners] = useState(true);
+  const [startsAt, setStartsAt] = useState("");
+  const [drawAt, setDrawAt] = useState("");
+  const [prizes, setPrizes] = useState<AdminPrizeInput[]>(
+    buildInitialPrizes(5),
+  );
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [success, setSuccess] = useState<string | null>(null);
+
+  const totalPrize = useMemo(
+    () =>
+      prizes.reduce(
+        (sum, prize) =>
+          sum +
+          (Number.isFinite(prize.amount) ? prize.amount : 0),
+        0,
       ),
-    winnerCount:
-      row.winner_count,
-    eligibleEntryCount:
-      row.eligible_entry_count,
-    executedAt:
-      row.executed_at,
-    publishedAt:
-      row.published_at,
-    revealedWinnerCount:
-      revealedWinners.length,
-    totalWinnerCount:
-      winners.length,
-    winners:
-      revealedWinners,
-  };
-}
+    [prizes],
+  );
 
-function mapResult(
-  row: ResultRow,
-  winners: WinnerRow[],
-): PublicDrawResult {
-  if (!row.published_at) {
-    throw new Error(
-      "RESULT_NOT_PUBLISHED",
-    );
+  const estimatedCollection =
+    (Number(totalNumbers) || 0) * (Number(entryFee) || 0);
+
+  const estimatedDifference =
+    estimatedCollection -
+    (Number(actualPrizeCost) || totalPrize || 0);
+
+  function updateWinnerCount(value: string) {
+    setWinnerCount(value);
+    const count = Number.parseInt(value, 10);
+
+    if (
+      Number.isInteger(count) &&
+      count >= 1 &&
+      count <= 1000
+    ) {
+      setPrizes(buildInitialPrizes(count));
+    }
   }
 
-  return {
-    drawId: row.draw_id,
-    drawName: row.draw_name,
-    prizeType:
-      row.prize_type,
-    prizeName:
-      row.prize_name,
-    prizeImageUrl:
-      row.prize_image_url,
-    displayedPrizeValue:
-      getPrizeValue(
-        row.displayed_prize_value,
+  function updatePrizeAmount(rank: number, value: string) {
+    const amount = Number.parseFloat(value);
+
+    setPrizes((current) =>
+      current.map((prize) =>
+        prize.rank === rank
+          ? {
+              ...prize,
+              amount: Number.isFinite(amount) ? amount : 0,
+            }
+          : prize,
       ),
-    winnerCount:
-      row.winner_count,
-    eligibleEntryCount:
-      row.eligible_entry_count,
-    executedAt:
-      row.executed_at,
-    publishedAt:
-      row.published_at,
-    winners:
-      winners.map(mapWinner),
-  };
-}
-
-async function getResultRow(
-  drawId: string,
-): Promise<ResultRow | null> {
-  if (!pool) {
-    throw new Error(
-      "DATABASE_URL is not configured",
     );
   }
 
-  const result =
-    await pool.query<ResultRow>(
-      `
-        SELECT
-          d.id AS draw_id,
-          d.name AS draw_name,
-          d.prize_type,
-          d.prize_name,
-          d.prize_image_url,
-          d.displayed_prize_value,
-          d.winner_count,
-          dr.eligible_entry_count,
-          dr.executed_at,
-          dr.published_at
-        FROM draw_results dr
-        INNER JOIN draws d
-          ON d.id = dr.draw_id
-        WHERE dr.draw_id = $1
-        LIMIT 1
-      `,
-      [drawId],
-    );
-
-  return (
-    result.rows[0] ?? null
-  );
-}
-
-async function sendTelegramResultMessage(
-  chatId: number | string,
-  message: string,
-): Promise<boolean> {
-  if (!TELEGRAM_BOT_TOKEN) {
-    console.warn(
-      "Telegram result notification skipped: TELEGRAM_BOT_TOKEN is missing.",
-    );
-    return false;
-  }
-
-  try {
-    const response =
-      await fetch(
-        `https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendMessage`,
-        {
-          method: "POST",
-          headers: {
-            "content-type":
-              "application/json",
-          },
-          body: JSON.stringify({
-            chat_id: chatId,
-            text: message,
-            reply_markup: {
-              inline_keyboard: [
-                [
-                  {
-                    text:
-                      "🎟️ ADDIS ዕጣ ክፈት",
-                    web_app: {
-                      url: MINI_APP_URL,
-                    },
-                  },
-                ],
-              ],
-            },
-          }),
-        },
-      );
-
-    const data =
-      (await response.json()) as {
-        ok?: boolean;
-        description?: string;
-      };
-
-    if (
-      !response.ok ||
-      !data.ok
-    ) {
-      console.error(
-        "Telegram result notification failed:",
-        data.description ??
-          response.statusText,
-      );
-      return false;
-    }
-
-    return true;
-  } catch (error) {
-    console.error(
-      "Telegram result notification request failed:",
-      error,
-    );
-    return false;
-  }
-}
-
-async function sendTelegramWinnerClaimMessage(
-  chatId: number | string,
-  message: string,
-  claimUrl: string,
-): Promise<boolean> {
-  if (!TELEGRAM_BOT_TOKEN) {
-    console.warn(
-      "Telegram winner claim notification skipped: TELEGRAM_BOT_TOKEN is missing.",
-    );
-    return false;
-  }
-
-  try {
-    const response =
-      await fetch(
-        `https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendMessage`,
-        {
-          method: "POST",
-          headers: {
-            "content-type":
-              "application/json",
-          },
-          body: JSON.stringify({
-            chat_id: chatId,
-            text: message,
-            reply_markup: {
-              inline_keyboard: [
-                [
-                  {
-                    text:
-                      "🏆 የሽልማት ጥያቄ ጀምር",
-                    url: claimUrl,
-                  },
-                ],
-                [
-                  {
-                    text:
-                      "🎟️ ADDIS ዕጣ ክፈት",
-                    web_app: {
-                      url: MINI_APP_URL,
-                    },
-                  },
-                ],
-              ],
-            },
-          }),
-        },
-      );
-
-    const data =
-      (await response.json()) as {
-        ok?: boolean;
-        description?: string;
-      };
-
-    if (
-      !response.ok ||
-      !data.ok
-    ) {
-      console.error(
-        "Telegram winner claim notification failed:",
-        data.description ??
-          response.statusText,
-      );
-      return false;
-    }
-
-    return true;
-  } catch (error) {
-    console.error(
-      "Telegram winner claim notification request failed:",
-      error,
-    );
-    return false;
-  }
-}
-
-async function getTelegramBotUsername(): Promise<string | null> {
-  if (!TELEGRAM_BOT_TOKEN) {
-    return null;
-  }
-
-  try {
-    const response =
-      await fetch(
-        `https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/getMe`,
-        {
-          method: "GET",
-          headers: {
-            accept:
-              "application/json",
-          },
-        },
-      );
-
-    const data =
-      (await response.json()) as {
-        ok?: boolean;
-        description?: string;
-        result?: {
-          username?: string;
-        };
-      };
-
-    if (
-      !response.ok ||
-      !data.ok ||
-      !data.result?.username
-    ) {
-      console.error(
-        "Telegram bot username lookup failed:",
-        data.description ??
-          response.statusText,
-      );
-      return null;
-    }
-
-    return data.result.username;
-  } catch (error) {
-    console.error(
-      "Telegram bot username lookup request failed:",
-      error,
-    );
-    return null;
-  }
-}
-
-function getWinnerDisplayName(
-  winner: PublicWinner,
-): string {
-  const fullName = [
-    winner.firstName,
-    winner.lastName,
-  ]
-    .filter(Boolean)
-    .join(" ")
-    .trim();
-
-  if (fullName) {
-    return fullName;
-  }
-
-  if (winner.username) {
-    return `@${winner.username}`;
-  }
-
-  return "ተሳታፊ";
-}
-
-async function ensureWinnerPayoutRows(
-  drawId: string,
-): Promise<void> {
-  if (!pool) {
-    throw new Error(
-      "DATABASE_URL is not configured",
+  function updatePrizeLabel(rank: number, value: string) {
+    setPrizes((current) =>
+      current.map((prize) =>
+        prize.rank === rank
+          ? { ...prize, label: value }
+          : prize,
+      ),
     );
   }
 
-  await pool.query(
-    `
-      INSERT INTO winner_payouts (
-        winner_id,
-        draw_id,
-        user_id,
-        prize_amount
-      )
-      SELECT
-        w.id,
-        w.draw_id,
-        w.user_id,
-        w.prize_amount
-      FROM winners w
-      WHERE w.draw_id = $1
-      ON CONFLICT (winner_id)
-      DO NOTHING
-    `,
-    [drawId],
-  );
-}
-
-async function getWinnerNotificationRows(
-  drawId: string,
-): Promise<WinnerNotificationRow[]> {
-  if (!pool) {
-    throw new Error(
-      "DATABASE_URL is not configured",
-    );
-  }
-
-  const result =
-    await pool.query<WinnerNotificationRow>(
-      `
-        SELECT
-          w.id AS winner_id,
-          u.telegram_id,
-          w.rank,
-          e.number,
-          w.prize_amount,
-          u.first_name,
-          u.last_name,
-          u.username
-        FROM winners w
-        INNER JOIN entries e
-          ON e.id = w.entry_id
-        INNER JOIN users u
-          ON u.id = w.user_id
-        WHERE w.draw_id = $1
-        ORDER BY w.rank ASC
-      `,
-      [drawId],
-    );
-
-  return result.rows;
-}
-async function sendWinnerClaimNotifications(
-  row: ResultRow,
-): Promise<void> {
-  if (!pool) {
-    return;
-  }
-
-  const botUsername =
-    row.prize_type === "physical"
-      ? await getTelegramBotUsername()
-      : null;
-
-  if (
-    row.prize_type === "physical" &&
-    !botUsername
+  function handlePrizeImageChange(
+    event: ChangeEvent<HTMLInputElement>,
   ) {
-    return;
-  }
+    const file = event.target.files?.[0];
+    if (!file) return;
 
-  const winners =
-    await getWinnerNotificationRows(
-      row.draw_id,
-    );
+    setError(null);
 
-  if (
-    winners.length === 0
-  ) {
-    return;
-  }
+    if (!ALLOWED_IMAGE_TYPES.includes(file.type)) {
+      setError("JPG፣ PNG፣ WEBP ወይም GIF ምስል ብቻ ይምረጡ።");
+      event.target.value = "";
+      return;
+    }
 
-  const prizeLabels =
-    new Map<number, string>();
+    if (file.size > MAX_IMAGE_SIZE) {
+      setError("የምስሉ መጠን ከ2 MB መብለጥ የለበትም።");
+      event.target.value = "";
+      return;
+    }
 
-  if (row.prize_type === "physical") {
-    const labelResult =
-      await pool.query<{
-        rank: number;
-        label: string | null;
-      }>(
-        `
-          SELECT rank, label
-          FROM draw_prizes
-          WHERE draw_id = $1
-        `,
-        [row.draw_id],
-      );
+    setReadingPrizeImage(true);
+    const reader = new FileReader();
 
-    for (const item of labelResult.rows) {
-      if (item.label?.trim()) {
-        prizeLabels.set(
-          item.rank,
-          item.label.trim(),
-        );
+    reader.onload = () => {
+      if (typeof reader.result === "string") {
+        setPrizeImageUrl(reader.result);
+        setPrizeImageName(file.name);
+      } else {
+        setError("ምስሉን ማንበብ አልተቻለም።");
       }
-    }
+      setReadingPrizeImage(false);
+    };
+
+    reader.onerror = () => {
+      setError("ምስሉን ማንበብ አልተቻለም።");
+      setReadingPrizeImage(false);
+    };
+
+    reader.readAsDataURL(file);
   }
 
-  for (
-    const winner of winners
+  function removePrizeImage() {
+    setPrizeImageUrl("");
+    setPrizeImageName("");
+    const input = document.getElementById(
+      "prize-image",
+    ) as HTMLInputElement | null;
+
+    if (input) input.value = "";
+  }
+
+  function toOptionalNumber(value: string): number | undefined {
+    const normalized = value.trim();
+    if (!normalized) return undefined;
+
+    const parsed = Number.parseFloat(normalized);
+    return Number.isFinite(parsed) ? parsed : undefined;
+  }
+
+  async function handleSubmit(
+    event: FormEvent<HTMLFormElement>,
   ) {
-    if (
-      winner.telegram_id === null ||
-      winner.telegram_id === undefined
-    ) {
-      continue;
-    }
+    event.preventDefault();
 
-    const winnerName =
-      [
-        winner.first_name,
-        winner.last_name,
-      ]
-        .filter(Boolean)
-        .join(" ")
-        .trim() ||
-      (winner.username
-        ? `@${winner.username}`
-        : "ተሳታፊ");
-
-    /*
-     * CASH WINNER
-     *
-     * The prize is credited directly to
-     * the winner's Addis ዕጣ Wallet.
-     *
-     * creditCashWinnerToWallet() is
-     * idempotent through winner_wallet_credits,
-     * so the same winner can never receive
-     * the same payout twice.
-     */
-    if (
-      row.prize_type === "cash"
-    ) {
-      let credit:
-        | Awaited<
-            ReturnType<
-              typeof creditCashWinnerToWallet
-            >
-          >
-        | null = null;
-
-      try {
-        credit =
-          await creditCashWinnerToWallet(
-            winner.winner_id,
-          );
-      } catch (error) {
-        console.error(
-          "Cash winner wallet payout failed:",
-          error,
-        );
-        continue;
-      }
-
-      const alreadySent =
-        await pool.query(
-          `
-            SELECT id
-            FROM audit_logs
-            WHERE action =
-              'WINNER_WALLET_PAYOUT_TELEGRAM_NOTIFICATION'
-              AND entity_type = 'winner'
-              AND entity_id = $1
-            LIMIT 1
-          `,
-          [winner.winner_id],
-        );
-
-      if (
-        alreadySent.rows.length > 0
-      ) {
-        continue;
-      }
-
-      const message =
-        "🏆 ADDIS ዕጣ — አሸናፊ ነዎት!\n\n" +
-        `🏷️ ዕጣ: ${row.draw_name}\n` +
-        `🥇 ደረጃ: ${winner.rank}ኛ\n` +
-        `🎟️ የዕጣ ቁጥር: #${winner.number}\n` +
-        `👤 ስም: ${winnerName}\n` +
-        `💰 ሽልማት: ${Number(
-          winner.prize_amount,
-        ).toLocaleString(
-          "en-US",
-        )} ብር\n\n` +
-        "🎉 የገንዘብ ሽልማትዎ በቀጥታ " +
-        `Wallet ውስጥ ተጨምሯል።\n` +
-        `💳 አዲሱ Wallet Balance: ${credit.walletBalance.toLocaleString(
-          "en-US",
-        )} ብር`;
-
-      const sent =
-  await sendTelegramResultMessage(
-    winner.telegram_id,
-    message,
-  );
-
-      if (!sent) {
-        continue;
-      }
-
-      await pool.query(
-        `
-          INSERT INTO audit_logs (
-            user_id,
-            action,
-            entity_type,
-            entity_id,
-            details
-          )
-          SELECT
-            w.user_id,
-            'WINNER_WALLET_PAYOUT_TELEGRAM_NOTIFICATION',
-            'winner',
-            w.id,
-            $2
-          FROM winners w
-          WHERE w.id = $1
-        `,
-        [
-          winner.winner_id,
-          JSON.stringify({
-            sentAt:
-              new Date().toISOString(),
-            telegramId:
-              winner.telegram_id,
-            walletBalance:
-              credit.walletBalance,
-            walletTransactionId:
-              credit.walletTransactionId,
-          }),
-        ],
-      );
-
-      continue;
-    }
-
-    /*
-     * PHYSICAL PRIZE
-     *
-     * Keep the existing screenshot +
-     * Telebirr claim flow unchanged.
-     */
-    const alreadySent =
-      await pool.query(
-        `
-          SELECT id
-          FROM audit_logs
-          WHERE action =
-            'WINNER_CLAIM_TELEGRAM_NOTIFICATION'
-            AND entity_type = 'winner'
-            AND entity_id = $1
-          LIMIT 1
-        `,
-        [winner.winner_id],
-      );
-
-    if (
-      alreadySent.rows.length > 0
-    ) {
-      continue;
-    }
-
-    const claimUrl =
-      `https://t.me/${botUsername}?start=claim_${winner.winner_id}`;
-
-    const message =
-      "🏆 ADDIS ዕጣ — አሸናፊ ነዎት!\n\n" +
-      `🏷️ ዕጣ: ${row.draw_name}\n` +
-      `🥇 ደረጃ: ${winner.rank}ኛ\n` +
-      `🎟️ የዕጣ ቁጥር: #${winner.number}\n` +
-      `👤 ስም: ${winnerName}\n` +
-      `🎁 ያሸነፉት ሽልማት: ${
-        prizeLabels.get(winner.rank) ||
-        row.prize_name
-      }\n\n` +
-      "የሽልማቱን መቀበያ ለመጀመር ከታች ያለውን ቁልፍ ይጫኑ።\n" +
-      "1️⃣ የአሸናፊነትዎን ማረጋገጫ ስክሪንሾት በግል ይላኩ።\n" +
-      "2️⃣ ከዚያ በኋላ ሽልማቱን የሚቀበሉበትን ሙሉ ስምና ስልክ ቁጥር " +
-      "በዚህ መልኩ ይላኩ:\n" +
-      "ሙሉ ስም | ስልክ ቁጥር";
-
-    const sent =
-      await sendTelegramWinnerClaimMessage(
-        winner.telegram_id,
-        message,
-        claimUrl,
-      );
-
-    if (!sent) {
-      continue;
-    }
-
-    await pool.query(
-      `
-        UPDATE winner_payouts
-        SET
-          telegram_claim_message_id = NULLIF(
-            telegram_claim_message_id,
-            telegram_claim_message_id
-          ),
-          updated_at = NOW()
-        WHERE winner_id = $1
-      `,
-      [winner.winner_id],
-    );
-
-    await pool.query(
-      `
-        INSERT INTO audit_logs (
-          user_id,
-          action,
-          entity_type,
-          entity_id,
-          details
-        )
-        SELECT
-          w.user_id,
-          'WINNER_CLAIM_TELEGRAM_NOTIFICATION',
-          'winner',
-          w.id,
-          $2
-        FROM winners w
-        WHERE w.id = $1
-      `,
-      [
-        winner.winner_id,
-        JSON.stringify({
-          sentAt:
-            new Date().toISOString(),
-          telegramId:
-            winner.telegram_id,
-          claimUrl,
-        }),
-      ],
-    );
-  }
-}
-
-async function sendPublishedResultToTelegram(
-  row: ResultRow,
-  winners: PublicWinner[],
-): Promise<void> {
-  if (
-    !pool ||
-    !TELEGRAM_BOT_TOKEN
-  ) {
-    return;
-  }
-
-  const existing =
-    await pool.query<{
-      id: string;
-    }>(
-      `
-        SELECT id
-        FROM audit_logs
-        WHERE action =
-          'DRAW_RESULT_TELEGRAM_NOTIFICATION'
-          AND entity_type = 'draw'
-          AND entity_id = $1
-        LIMIT 1
-      `,
-      [row.draw_id],
-    );
-
-  if (
-    existing.rows.length === 0
-  ) {
-    const recipients =
-      await pool.query<{
-        telegram_id:
-          | number
-          | string;
-      }>(
-        `
-          SELECT telegram_id
-          FROM users
-          WHERE telegram_id IS NOT NULL
-          ORDER BY created_at ASC
-        `,
-      );
-
-    if (
-      recipients.rows.length > 0
-    ) {
-      const winnerLines =
-        winners
-          .slice()
-          .sort(
-            (a, b) =>
-              a.rank - b.rank,
-          )
-          .map(
-            (winner) =>
-              `${winner.rank}ኛ — ${getWinnerDisplayName(
-                winner,
-              )} — #${winner.number} — ${winner.prizeAmount.toLocaleString(
-                "en-US",
-              )} ብር`,
-          )
-          .join("\n");
-
-      const message =
-        "🎉 ADDIS ዕጣ — የመጨረሻ ውጤት!\n\n" +
-        `🏷️ ዕጣ: ${row.draw_name}\n` +
-        `🏆 ሽልማት: ${row.prize_name}\n\n` +
-        "🥇 አሸናፊዎች:\n" +
-        winnerLines +
-        "\n\n🔐 Secure Random Draw\n" +
-        "✅ ውጤቱ በተሳካ ሁኔታ ታትሟል။";
-
-      let sent = 0;
-
-      for (
-        const recipient of
-          recipients.rows
-      ) {
-        if (
-          await sendTelegramResultMessage(
-            recipient.telegram_id,
-            message,
-          )
-        ) {
-          sent += 1;
-        }
-      }
-
-      if (sent > 0) {
-        await pool.query(
-          `
-            INSERT INTO audit_logs (
-              user_id,
-              action,
-              entity_type,
-              entity_id,
-              details
-            )
-            VALUES (
-              NULL,
-              'DRAW_RESULT_TELEGRAM_NOTIFICATION',
-              'draw',
-              $1,
-              $2
-            )
-          `,
-          [
-            row.draw_id,
-            JSON.stringify({
-              sent,
-              sentAt:
-                new Date().toISOString(),
-            }),
-          ],
-        );
-      }
-    }
-  }
-
-  /*
-   * Winner-specific claim notification
-   * is deliberately independent from the
-   * broadcast-result audit above.
-   *
-   * This means an old draw-result notification
-   * can never prevent the winner claim link
-   * from being created/sent.
-   */
-  try {
-    await sendWinnerClaimNotifications(
-      row,
-    );
-  } catch (error) {
-    console.error(
-      "Failed to send winner claim notifications:",
-      error,
-    );
-  }
-}
-
-async function getWinnerRows(
-  drawId: string,
-): Promise<WinnerRow[]> {
-  if (!pool) {
-    throw new Error(
-      "DATABASE_URL is not configured",
-    );
-  }
-
-  const result =
-    await pool.query<WinnerRow>(
-      `
-        SELECT
-          w.id,
-          w.rank,
-          e.number,
-          w.prize_amount,
-          w.selected_at,
-          u.first_name,
-          u.last_name,
-          u.username
-        FROM winners w
-        INNER JOIN entries e
-          ON e.id = w.entry_id
-        INNER JOIN users u
-          ON u.id = w.user_id
-        WHERE w.draw_id = $1
-        ORDER BY w.rank ASC
-      `,
-      [drawId],
-    );
-
-  return result.rows;
-}
-
-function getRevealCount(
-  executedAt: string,
-  totalWinners: number,
-  nowMs: number,
-): number {
-  if (
-    totalWinners <= 0
-  ) {
-    return 0;
-  }
-
-  const executedMs =
-    new Date(
-      executedAt,
-    ).getTime();
-
-  if (
-    !Number.isFinite(
-      executedMs,
-    )
-  ) {
-    return 0;
-  }
-
-  const elapsed =
-    nowMs - executedMs;
-
-  if (
-    elapsed <
-    FIRST_REVEAL_DELAY_MS
-  ) {
-    return 0;
-  }
-
-  return Math.min(
-    totalWinners,
-    Math.floor(
-      (elapsed -
-        FIRST_REVEAL_DELAY_MS) /
-        REVEAL_INTERVAL_MS,
-    ) + 1,
-  );
-}
-
-function getFinalRevealAtMs(
-  executedAt: string,
-  totalWinners: number,
-): number {
-  const executedMs =
-    new Date(
-      executedAt,
-    ).getTime();
-
-  if (
-    !Number.isFinite(
-      executedMs,
-    )
-  ) {
-    return Number.POSITIVE_INFINITY;
-  }
-
-  if (
-    totalWinners <= 0
-  ) {
-    return executedMs;
-  }
-
-  return (
-    executedMs +
-    FIRST_REVEAL_DELAY_MS +
-    Math.max(
-      0,
-      totalWinners - 1,
-    ) *
-      REVEAL_INTERVAL_MS
-  );
-}
-
-export async function getLiveDrawState(
-  drawId: string,
-): Promise<LiveDrawState | null> {
-  if (!pool) {
-    throw new Error(
-      "DATABASE_URL is not configured",
-    );
-  }
-
-  if (!drawId.trim()) {
-    throw new Error(
-      "INVALID_DRAW_ID",
-    );
-  }
-
-  const row =
-    await getResultRow(
-      drawId,
-    );
-
-  if (!row) {
-    return null;
-  }
-
-  const winners =
-    await getWinnerRows(
-      drawId,
-    );
-
-  const allWinners =
-    winners.map(mapWinner);
-
-  if (
-    row.published_at !== null
-  ) {
-    return mapLiveState(
-      row,
-      winners,
-      allWinners,
-      "completed",
-    );
-  }
-
-  const nowMs =
-    Date.now();
-
-  const revealCount =
-    getRevealCount(
-      row.executed_at,
-      winners.length,
-      nowMs,
-    );
-
-  const finalRevealAtMs =
-    getFinalRevealAtMs(
-      row.executed_at,
-      winners.length,
-    );
-
-  if (
-    winners.length > 0 &&
-    revealCount >=
-      winners.length &&
-    nowMs >= finalRevealAtMs
-  ) {
-    const publishedAt =
-      new Date().toISOString();
-
-    const client =
-      await pool.connect();
+    setSaving(true);
+    setError(null);
+    setSuccess(null);
 
     try {
-      await client.query(
-        "BEGIN",
-      );
+      const numbers = Number.parseInt(totalNumbers, 10);
+      const fee = Number.parseFloat(entryFee);
+      const winners = Number.parseInt(winnerCount, 10);
 
-      const publishResult =
-        await client.query<{
-          draw_id: string;
-        }>(
-          `
-            UPDATE draw_results
-            SET
-              published_at =
-                COALESCE(
-                  published_at,
-                  $2
-                )
-            WHERE draw_id = $1
-              AND published_at IS NULL
-            RETURNING draw_id
-          `,
-          [
-            drawId,
-            publishedAt,
-          ],
-        );
+      if (!Number.isInteger(numbers) || numbers < 5) {
+        throw new Error("የቁጥሮች ብዛት ቢያንስ 5 መሆን አለበት።");
+      }
 
-      await client.query(
-        `
-          UPDATE draws
-          SET
-            status = 'completed',
-            updated_at = NOW()
-          WHERE id = $1
-            AND status = 'drawing'
-        `,
-        [drawId],
-      );
-
-      await client.query(
-        "COMMIT",
-      );
+      if (!Number.isFinite(fee) || fee <= 0) {
+        throw new Error("የመግቢያ ክፍያ ከ0 በላይ መሆን አለበት።");
+      }
 
       if (
-        publishResult.rows.length > 0
+        !Number.isInteger(winners) ||
+        winners < 1 ||
+        winners > numbers
       ) {
-        console.log(
-          `Live draw completed: ${drawId}`,
+        throw new Error(
+          "የአሸናፊዎች ብዛት ቢያንስ 1 እና ከጠቅላላ ቁጥሮች መብለጥ የለበትም።",
         );
-
-        try {
-          const completedRowForTelegram =
-            await getResultRow(
-              drawId,
-            );
-
-          if (
-            completedRowForTelegram
-          ) {
-            await sendPublishedResultToTelegram(
-              completedRowForTelegram,
-              allWinners,
-            );
-          }
-        } catch (
-          notificationError
-        ) {
-          console.error(
-            "Failed to send final draw result to Telegram:",
-            notificationError,
-          );
-        }
       }
-    } catch (error) {
-      await client.query(
-        "ROLLBACK",
+
+      if (prizes.length !== winners) {
+        throw new Error(
+          "የPrize ቁጥር ከWinner ቁጥር ጋር መመሳሰል አለበት።",
+        );
+      }
+
+      if (readingPrizeImage) {
+        throw new Error("ምስሉ እስኪጫን ይጠብቁ።");
+      }
+
+      await createAdminDraw({
+        name,
+        description,
+        prizeType,
+        prizeName,
+        prizeImageUrl,
+        prizeDescription,
+        displayedPrizeValue: toOptionalNumber(displayedPrizeValue),
+        actualPrizeCost: toOptionalNumber(actualPrizeCost),
+        totalNumbers: numbers,
+        entryFee: fee,
+        winnerCount: winners,
+        uniqueWinners,
+        startsAt: startsAt || undefined,
+        drawAt: drawAt || undefined,
+        prizes,
+      });
+
+      setSuccess(`ዕጣው "${name}" በDraft ሁኔታ ተፈጥሯል።`);
+
+      if (onCreated) onCreated();
+    } catch (submitError) {
+      setError(
+        submitError instanceof Error
+          ? submitError.message
+          : "ዕጣውን መፍጠር አልተቻለም።",
       );
-      throw error;
     } finally {
-      client.release();
-    }
-
-    const completedRow =
-      await getResultRow(
-        drawId,
-      );
-
-    if (
-      completedRow?.published_at
-    ) {
-      return mapLiveState(
-        completedRow,
-        winners,
-        allWinners,
-        "completed",
-      );
+      setSaving(false);
     }
   }
 
-  const revealedWinners =
-    allWinners.slice(
-      0,
-      revealCount,
-    );
+  return (
+    <main className="admin-create-page">
+      <style>{`
+        .admin-create-page {
+          min-height: 100%;
+          width: 100%;
+          max-width: 760px;
+          margin: 0 auto;
+          padding: 20px 16px 40px;
+          box-sizing: border-box;
+          color: #f4f7fb;
+          background: #0b0f14;
+        }
+        .admin-create-header { margin-bottom: 20px; }
+        .admin-create-header h1 { margin: 0; font-size: 25px; line-height: 1.25; }
+        .admin-create-header p { margin: 8px 0 0; color: #9aa7b5; font-size: 14px; line-height: 1.6; }
+        .admin-create-section { margin-bottom: 14px; padding: 16px; border: 1px solid #202a35; border-radius: 16px; background: #111720; }
+        .admin-create-section h2 { margin: 0 0 14px; font-size: 16px; }
+        .admin-create-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+        .admin-create-field { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+        .admin-create-field.full { grid-column: 1 / -1; }
+        .admin-create-field label { color: #b7c1cd; font-size: 13px; }
+        .admin-create-field input, .admin-create-field select, .admin-create-field textarea {
+          width: 100%; box-sizing: border-box; border: 1px solid #293442;
+          border-radius: 10px; background: #0c1219; color: #f4f7fb;
+          padding: 11px 12px; font: inherit; outline: none;
+        }
+        .admin-create-field textarea { min-height: 88px; resize: vertical; }
+        .admin-create-field input:focus, .admin-create-field select:focus, .admin-create-field textarea:focus { border-color: #6d8cff; }
+        .admin-create-help { color: #7f8b98; font-size: 12px; line-height: 1.5; }
+        .admin-create-switch { display: flex; align-items: center; gap: 10px; min-height: 44px; color: #dbe2ea; font-size: 14px; }
+        .admin-create-switch input { width: 20px; height: 20px; }
+        .admin-prize-list { display: flex; flex-direction: column; gap: 8px; }
+        .admin-prize-row { display: grid; grid-template-columns: 72px minmax(0, 1fr); gap: 10px; align-items: center; }
+        .admin-prize-rank { color: #c7d0da; font-size: 13px; }
+        .admin-prize-row input { width: 100%; box-sizing: border-box; border: 1px solid #293442; border-radius: 10px; background: #0c1219; color: #f4f7fb; padding: 10px 12px; font: inherit; }
+        .admin-create-summary { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-top: 14px; }
+        .admin-create-stat { padding: 12px; border-radius: 12px; background: #0c1219; border: 1px solid #202a35; }
+        .admin-create-stat span { display: block; color: #7f8b98; font-size: 11px; margin-bottom: 5px; }
+        .admin-create-stat strong { font-size: 15px; }
+        .admin-create-message { margin-bottom: 14px; padding: 12px 14px; border-radius: 12px; font-size: 13px; line-height: 1.5; }
+        .admin-create-error { border: 1px solid #713b43; background: #29151a; color: #ffb8c1; }
+        .admin-create-success { border: 1px solid #315c48; background: #12251c; color: #a8e6c6; }
+        .admin-create-submit { width: 100%; min-height: 48px; border: 0; border-radius: 12px; background: #e7edf5; color: #0b0f14; font: inherit; font-weight: 700; cursor: pointer; }
+        .admin-create-submit:disabled { opacity: .55; cursor: not-allowed; }
+        .admin-image-preview { display: block; width: 100%; max-height: 240px; object-fit: contain; border-radius: 12px; background: #080c11; border: 1px solid #293442; }
+        .admin-image-remove { padding: 9px 12px; border: 1px solid #713b43; border-radius: 9px; background: #29151a; color: #ffb8c1; font: inherit; cursor: pointer; }
+        @media (max-width: 560px) {
+          .admin-create-grid, .admin-create-summary { grid-template-columns: 1fr; }
+          .admin-create-field.full { grid-column: auto; }
+          .admin-create-page { padding-left: 12px; padding-right: 12px; }
+        }
+      `}</style>
 
-  return mapLiveState(
-    row,
-    winners,
-    revealedWinners,
-    "drawing",
-  );
-}
+      <header className="admin-create-header">
+        <h1>አዲስ ዕጣ ፍጠር</h1>
+        <p>የዕጣውን ቁጥር፣ መግቢያ ክፍያ፣ ሽልማት እና አሸናፊዎች አዘጋጅ።</p>
+      </header>
 
-/**
- * Finds the currently running live draw
- * directly from the draw_results/draws state.
- *
- * The public Mini App uses this endpoint
- * for discovery so it does not depend on the
- * normal /draws list being up to date.
- */
-export async function getCurrentLiveDrawState(): Promise<
-  LiveDrawState | null
-> {
-  if (!pool) {
-    throw new Error(
-      "DATABASE_URL is not configured",
-    );
-  }
+      {error && <div className="admin-create-message admin-create-error">{error}</div>}
+      {success && <div className="admin-create-message admin-create-success">{success}</div>}
 
-  const result =
-    await pool.query<{
-      id: string;
-    }>(
-      `
-        SELECT id
-        FROM draws
-        WHERE status = 'drawing'
-        ORDER BY
-          updated_at DESC,
-          created_at DESC
-        LIMIT 1
-      `,
-    );
+      <form onSubmit={handleSubmit}>
+        <section className="admin-create-section">
+          <h2>ዋና መረጃ</h2>
+          <div className="admin-create-grid">
+            <div className="admin-create-field full">
+              <label htmlFor="draw-name">የዕጣ ስም</label>
+              <input id="draw-name" value={name} onChange={(event) => setName(event.target.value)} placeholder="ለምሳሌ Addis ዕጣ — የሳምንቱ ዕጣ" required />
+            </div>
+            <div className="admin-create-field full">
+              <label htmlFor="draw-description">መግለጫ</label>
+              <textarea id="draw-description" value={description} onChange={(event) => setDescription(event.target.value)} placeholder="ስለ ዕጣው አጭር መረጃ" />
+            </div>
+            <div className="admin-create-field">
+              <label htmlFor="total-numbers">ጠቅላላ ቁጥሮች</label>
+              <input id="total-numbers" type="number" min="5" value={totalNumbers} onChange={(event) => setTotalNumbers(event.target.value)} />
+            </div>
+            <div className="admin-create-field">
+              <label htmlFor="entry-fee">የመግቢያ ክፍያ (ETB)</label>
+              <input id="entry-fee" type="number" min="0.01" step="0.01" value={entryFee} onChange={(event) => setEntryFee(event.target.value)} />
+            </div>
+          </div>
+        </section>
 
-  const drawId =
-    result.rows[0]?.id;
+        <section className="admin-create-section">
+          <h2>ሽልማት</h2>
+          <div className="admin-create-grid">
+            <div className="admin-create-field">
+              <label htmlFor="prize-type">የሽልማት አይነት</label>
+              <select id="prize-type" value={prizeType} onChange={(event) => setPrizeType(event.target.value as "cash" | "physical")}>
+                <option value="cash">ገንዘብ</option>
+                <option value="physical">እቃ / ንብረት</option>
+              </select>
+            </div>
+            <div className="admin-create-field">
+              <label htmlFor="prize-name">የሽልማት ስም</label>
+              <input id="prize-name" value={prizeName} onChange={(event) => setPrizeName(event.target.value)} placeholder="ለምሳሌ የገንዘብ ሽልማት" required />
+            </div>
 
-  if (!drawId) {
-    return null;
-  }
+            <div className="admin-create-field full">
+              <label htmlFor="prize-image">የሽልማት ምስል Upload image</label>
+              <input
+                id="prize-image"
+                type="file"
+                accept="image/jpeg,image/png,image/webp,image/gif"
+                disabled={readingPrizeImage || saving}
+                onChange={handlePrizeImageChange}
+              />
+              <span className="admin-create-help">
+                {readingPrizeImage
+                  ? "ምስሉ በመጫን ላይ..."
+                  : prizeImageName
+                    ? `የተመረጠ፦ ${prizeImageName}`
+                    : "ከስልክዎ Gallery ምስል ይምረጡ። JPG/PNG/WEBP/GIF፣ ከ2 MB በታች።"}
+              </span>
+              {prizeImageUrl && (
+                <div style={{ display: "grid", gap: 8, marginTop: 8 }}>
+                  <img className="admin-image-preview" src={prizeImageUrl} alt="የሽልማት ቅድመ እይታ" />
+                  <button type="button" className="admin-image-remove" onClick={removePrizeImage}>
+                    ምስሉን አስወግድ
+                  </button>
+                </div>
+              )}
+            </div>
 
-  return getLiveDrawState(
-    drawId,
-  );
-}
+            <div className="admin-create-field full">
+              <label htmlFor="prize-description">የሽልማት መግለጫ</label>
+              <textarea id="prize-description" value={prizeDescription} onChange={(event) => setPrizeDescription(event.target.value)} placeholder="ሽልማቱ ምን እንደሆነ ዝርዝር መረጃ" />
+            </div>
+            <div className="admin-create-field">
+              <label htmlFor="displayed-value">የሚታይ ዋጋ (ETB)</label>
+              <input id="displayed-value" type="number" min="0" step="0.01" value={displayedPrizeValue} onChange={(event) => setDisplayedPrizeValue(event.target.value)} />
+            </div>
+            <div className="admin-create-field">
+              <label htmlFor="actual-cost">ትክክለኛ የግዢ ዋጋ (ETB)</label>
+              <input id="actual-cost" type="number" min="0" step="0.01" value={actualPrizeCost} onChange={(event) => setActualPrizeCost(event.target.value)} />
+            </div>
+          </div>
+        </section>
 
-export async function getPublicDrawResult(
-  drawId: string,
-): Promise<PublicDrawResult | null> {
-  if (!pool) {
-    throw new Error(
-      "DATABASE_URL is not configured",
-    );
-  }
+        <section className="admin-create-section">
+          <h2>አሸናፊዎች እና Prize Distribution</h2>
+          <div className="admin-create-grid">
+            <div className="admin-create-field">
+              <label htmlFor="winner-count">የአሸናፊዎች ብዛት</label>
+              <input id="winner-count" type="number" min="1" max={totalNumbers || "1000000"} value={winnerCount} onChange={(event) => updateWinnerCount(event.target.value)} />
+            </div>
+            <div className="admin-create-field">
+              <label>ልዩ አሸናፊዎች</label>
+              <label className="admin-create-switch">
+                <input type="checkbox" checked={uniqueWinners} onChange={(event) => setUniqueWinners(event.target.checked)} />
+                አንድ ተጠቃሚ ከአንድ በላይ አሸናፊ እንዳይሆን
+              </label>
+            </div>
+          </div>
 
-  if (!drawId.trim()) {
-    throw new Error(
-      "INVALID_DRAW_ID",
-    );
-  }
+          <div className="admin-prize-list">
+            {prizes.map((prize) => (
+              <div className="admin-prize-row" key={prize.rank}>
+                <div className="admin-prize-rank">#{prize.rank} አሸናፊ</div>
+                {prizeType === "physical" ? (
+                  <input type="text" maxLength={200} value={prize.label ?? ""} onChange={(event) => updatePrizeLabel(prize.rank, event.target.value)} placeholder={`ለ${prize.rank}ኛ ደረጃ የሚሰጠው ዕቃ (ለምሳሌ ስልክ)`} aria-label={`Prize item ${prize.rank}`} />
+                ) : (
+                  <input type="number" min="0" step="0.01" value={prize.amount} onChange={(event) => updatePrizeAmount(prize.rank, event.target.value)} aria-label={`Prize ${prize.rank}`} />
+                )}
+              </div>
+            ))}
+          </div>
 
-  const resultRow =
-    await getResultRow(
-      drawId,
-    );
+          <div className="admin-create-summary">
+            <div className="admin-create-stat"><span>Prize Pool</span><strong>{formatAmount(totalPrize)} ETB</strong></div>
+            <div className="admin-create-stat"><span>100% ቢሞላ Collection</span><strong>{formatAmount(estimatedCollection)} ETB</strong></div>
+            <div className="admin-create-stat"><span>ግምታዊ ልዩነት</span><strong>{formatAmount(estimatedDifference)} ETB</strong></div>
+          </div>
+        </section>
 
-  if (
-    !resultRow ||
-    !resultRow.published_at
-  ) {
-    return null;
-  }
+        <section className="admin-create-section">
+          <h2>የዕጣ ጊዜ ማስተካከያ</h2>
+          <div className="admin-create-grid">
+            <div className="admin-create-field">
+              <label htmlFor="starts-at">መጀመሪያ (አማራጭ)</label>
+              <input id="starts-at" type="datetime-local" value={startsAt} onChange={(event) => setStartsAt(event.target.value)} />
+            </div>
+            <div className="admin-create-field full">
+              <label htmlFor="draw-at">ዕጣ የሚወጣበት ጊዜ (አማራጭ)</label>
+              <input id="draw-at" type="datetime-local" value={drawAt} onChange={(event) => setDrawAt(event.target.value)} />
+              <div className="admin-create-help">
+                ዕጣው ቁጥሮቹ ሲሞሉ በራስ-ሰር ይዘጋል። የመጨረሻ ጊዜ የለውም።
+              </div>
+            </div>
+          </div>
+        </section>
 
-  const winnerRows =
-    await getWinnerRows(
-      drawId,
-    );
-
-  return mapResult(
-    resultRow,
-    winnerRows,
-  );
-}
-
-export async function getPublishedResults(): Promise<
-  PublicDrawResult[]
-> {
-  if (!pool) {
-    throw new Error(
-      "DATABASE_URL is not configured",
-    );
-  }
-
-  const resultRows =
-    await pool.query<ResultRow>(
-      `
-        SELECT
-          d.id AS draw_id,
-          d.name AS draw_name,
-          d.prize_type,
-          d.prize_name,
-          d.prize_image_url,
-          d.displayed_prize_value,
-          d.winner_count,
-          dr.eligible_entry_count,
-          dr.executed_at,
-          dr.published_at
-        FROM draw_results dr
-        INNER JOIN draws d
-          ON d.id = dr.draw_id
-        WHERE dr.published_at IS NOT NULL
-          AND d.status = 'completed'
-        ORDER BY
-          dr.published_at DESC,
-          d.created_at DESC
-      `,
-    );
-
-  if (
-    resultRows.rows.length === 0
-  ) {
-    return [];
-  }
-
-  const drawIds =
-    resultRows.rows.map(
-      (row) => row.draw_id,
-    );
-
-  const winnerRows =
-    await pool.query<
-      WinnerRow & {
-        draw_id: string;
-      }
-    >(
-      `
-        SELECT
-          w.draw_id,
-          w.id,
-          w.rank,
-          e.number,
-          w.prize_amount,
-          w.selected_at,
-          u.first_name,
-          u.last_name,
-          u.username
-        FROM winners w
-        INNER JOIN entries e
-          ON e.id = w.entry_id
-        INNER JOIN users u
-          ON u.id = w.user_id
-        WHERE w.draw_id = ANY(
-          $1::uuid[]
-        )
-        ORDER BY
-          w.draw_id,
-          w.rank ASC
-      `,
-      [drawIds],
-    );
-
-  const winnersByDraw =
-    new Map<
-      string,
-      WinnerRow[]
-    >();
-
-  for (
-    const winner of
-      winnerRows.rows
-  ) {
-    const existing =
-      winnersByDraw.get(
-        winner.draw_id,
-      );
-
-    if (existing) {
-      existing.push(winner);
-    } else {
-      winnersByDraw.set(
-        winner.draw_id,
-        [winner],
-      );
-    }
-  }
-
-  return resultRows.rows.map(
-    (row) =>
-      mapResult(
-        row,
-        winnersByDraw.get(
-          row.draw_id,
-        ) ?? [],
-      ),
+        <button className="admin-create-submit" type="submit" disabled={saving || readingPrizeImage}>
+          {saving ? "በመፍጠር ላይ..." : "ዕጣውን Draft ፍጠር"}
+        </button>
+      </form>
+    </main>
   );
 }
