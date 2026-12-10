@@ -398,6 +398,11 @@ export async function startWinnerClaim(
           ON u.id = w.user_id
         WHERE w.id = $1
           AND u.telegram_id = $2
+          AND NOT EXISTS (
+            SELECT 1
+            FROM winner_wallet_credits c
+            WHERE c.winner_id = w.id
+          )
         LIMIT 1
       ),
       inserted AS (
