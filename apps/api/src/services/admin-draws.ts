@@ -24,6 +24,7 @@ interface CreateDrawInput {
   prizes: Array<{
     rank: number;
     amount: number;
+    label?: string;
   }>;
 }
 
@@ -214,6 +215,7 @@ function validatePrizes(
 ): Array<{
   rank: number;
   amount: number;
+  label: string | null;
 }> {
   if (!Array.isArray(prizes)) {
     throw new Error("PRIZES_REQUIRED");
@@ -256,11 +258,17 @@ function validatePrizes(
         );
       }
 
+      const label =
+        typeof prize.label === "string"
+          ? prize.label.trim().slice(0, 200)
+          : "";
+
       return {
         rank: prize.rank,
         amount:
           Math.round(prize.amount * 100) /
           100,
+        label: label || null,
       };
     },
   );
@@ -549,12 +557,14 @@ export async function createDraw(
             INSERT INTO draw_prizes (
               draw_id,
               rank,
-              amount
+              amount,
+              label
             )
             VALUES (
               $1,
               $2,
-              $3
+              $3,
+              $4
             )
             RETURNING
               id,
@@ -567,6 +577,7 @@ export async function createDraw(
             draw.id,
             prize.rank,
             prize.amount,
+            prize.label,
           ],
         );
 
