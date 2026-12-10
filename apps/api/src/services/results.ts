@@ -778,7 +778,8 @@ async function sendWinnerClaimNotifications(
       "1️⃣ የአሸናፊነትዎን ማረጋገጫ ስክሪንሾት በግል ይላኩ።\n" +
       "2️⃣ ከዚያ በኋላ ሽልማቱን የሚቀበሉበትን ሙሉ ስምና ስልክ ቁጥር " +
       "በዚህ መልኩ ይላኩ:\n" +
-      "ሙሉ ስም | ስልክ ቁጥር";
+      "ሙሉ ስም ስልክ ቁጥር\n" +
+      "ለምሳሌ፦ Pink Getahun 0912345678";
 
     const sent =
       await sendTelegramWinnerClaimMessage(
