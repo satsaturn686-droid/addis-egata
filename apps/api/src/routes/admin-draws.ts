@@ -106,6 +106,7 @@ function getPrizes(
 ): Array<{
   rank: number;
   amount: number;
+  label?: string;
 }> | undefined {
   if (!Array.isArray(value)) {
     return undefined;
@@ -132,6 +133,10 @@ function getPrizes(
       amount:
         getNumber(item.amount) ??
         Number.NaN,
+      ...(typeof item.label ===
+      "string"
+        ? { label: item.label }
+        : {}),
     };
   });
 }
