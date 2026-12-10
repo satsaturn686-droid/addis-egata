@@ -1,455 +1,313 @@
+import type {
+  ApiError,
+  Draw,
+  DrawPrize,
+} from "./api";
 
-import {
-  useMemo,
-  useState,
-  type ChangeEvent,
-  type FormEvent,
-} from "react";
-import {
-  createAdminDraw,
-  type AdminPrizeInput,
-} from "./admin-draw-api";
+const API_BASE_URL =
+  (import.meta.env.VITE_API_URL as string | undefined)?.replace(
+    /\/+$/,
+    "",
+  ) ||
+  "https://addis-egata-api.onrender.com";
 
-type AdminDrawCreateProps = {
-  onCreated?: () => void;
+function getTelegramInitData(): string {
+  const webApp = window.Telegram?.WebApp;
+
+  if (webApp?.initData) {
+    return webApp.initData;
+  }
+
+  const storedInitData =
+    sessionStorage.getItem(
+      "addis-egata-telegram-init-data",
+    );
+
+  if (storedInitData) {
+    return storedInitData;
+  }
+
+  throw new Error(
+    "Telegram authentication data is unavailable.",
+  );
+}
+
+async function adminDrawRequest<T>(
+  path: string,
+  options: {
+    method?: "GET" | "POST";
+    body?: unknown;
+    signal?: AbortSignal;
+  } = {},
+): Promise<T> {
+  const initData = getTelegramInitData();
+
+  const headers: Record<string, string> = {
+    Accept: "application/json",
+    "X-Telegram-Init-Data": initData,
+  };
+
+  if (options.body !== undefined) {
+    headers["Content-Type"] = "application/json";
+  }
+
+  const response = await fetch(
+    `${API_BASE_URL}${path}`,
+    {
+      method: options.method ?? "GET",
+      headers,
+      credentials: "include",
+      body:
+        options.body !== undefined
+          ? JSON.stringify(options.body)
+          : undefined,
+      signal: options.signal,
+    },
+  );
+
+  let payload: unknown = null;
+
+  const contentType =
+    response.headers.get("content-type") ?? "";
+
+  if (contentType.includes("application/json")) {
+    payload = await response.json();
+  }
+
+  if (!response.ok) {
+    const errorPayload =
+      payload as ApiError | null;
+
+    throw new Error(
+      errorPayload?.message ||
+        errorPayload?.error ||
+        `API request failed with status ${response.status}.`,
+    );
+  }
+
+  return payload as T;
+}
+
+export type AdminPrizeInput = {
+  rank: number;
+  amount: number;
+  label?: string;
 };
 
-function formatAmount(value: number): string {
-  return new Intl.NumberFormat("am-ET", {
-    maximumFractionDigits: 2,
-  }).format(value);
-}
+export type CreateAdminDrawInput = {
+  name: string;
+  description?: string;
+  prizeType: "cash" | "physical";
+  prizeName: string;
+  prizeImageUrl?: string;
+  prizeDescription?: string;
+  displayedPrizeValue?: number;
+  actualPrizeCost?: number;
+  totalNumbers: number;
+  entryFee: number;
+  winnerCount: number;
+  uniqueWinners?: boolean;
+  startsAt?: string;
+  drawAt?: string;
+  prizes: AdminPrizeInput[];
+};
 
-function buildInitialPrizes(count: number): AdminPrizeInput[] {
-  return Array.from({ length: count }, (_, index) => ({
-    rank: index + 1,
-    amount: 0,
-    label: "",
-  }));
-}
+export type AdminDrawResponse = {
+  draw: Draw;
+  prizes: DrawPrize[];
+};
 
-const MAX_IMAGE_SIZE = 2 * 1024 * 1024;
-const ALLOWED_IMAGE_TYPES = [
-  "image/jpeg",
-  "image/png",
-  "image/webp",
-  "image/gif",
-];
+export async function createAdminDraw(
+  input: CreateAdminDrawInput,
+  signal?: AbortSignal,
+): Promise<AdminDrawResponse> {
+  const name = input.name.trim();
+  const prizeName = input.prizeName.trim();
 
-export default function AdminDrawCreate({
-  onCreated,
-}: AdminDrawCreateProps) {
-  const [name, setName] = useState("");
-  const [description, setDescription] = useState("");
-  const [prizeType, setPrizeType] =
-    useState<"cash" | "physical">("cash");
-  const [prizeName, setPrizeName] = useState("");
-  const [prizeImageUrl, setPrizeImageUrl] = useState("");
-  const [prizeImageName, setPrizeImageName] = useState("");
-  const [readingPrizeImage, setReadingPrizeImage] = useState(false);
-  const [prizeDescription, setPrizeDescription] = useState("");
-  const [displayedPrizeValue, setDisplayedPrizeValue] = useState("");
-  const [actualPrizeCost, setActualPrizeCost] = useState("");
-  const [totalNumbers, setTotalNumbers] = useState("100");
-  const [entryFee, setEntryFee] = useState("100");
-  const [winnerCount, setWinnerCount] = useState("5");
-  const [uniqueWinners, setUniqueWinners] = useState(true);
-  const [startsAt, setStartsAt] = useState("");
-  const [drawAt, setDrawAt] = useState("");
-  const [prizes, setPrizes] = useState<AdminPrizeInput[]>(
-    buildInitialPrizes(5),
-  );
-  const [saving, setSaving] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [success, setSuccess] = useState<string | null>(null);
-
-  const totalPrize = useMemo(
-    () =>
-      prizes.reduce(
-        (sum, prize) =>
-          sum +
-          (Number.isFinite(prize.amount) ? prize.amount : 0),
-        0,
-      ),
-    [prizes],
-  );
-
-  const estimatedCollection =
-    (Number(totalNumbers) || 0) * (Number(entryFee) || 0);
-
-  const estimatedDifference =
-    estimatedCollection -
-    (Number(actualPrizeCost) || totalPrize || 0);
-
-  function updateWinnerCount(value: string) {
-    setWinnerCount(value);
-    const count = Number.parseInt(value, 10);
-
-    if (
-      Number.isInteger(count) &&
-      count >= 1 &&
-      count <= 1000
-    ) {
-      setPrizes(buildInitialPrizes(count));
-    }
+  if (!name) {
+    throw new Error("Draw name is required.");
   }
 
-  function updatePrizeAmount(rank: number, value: string) {
-    const amount = Number.parseFloat(value);
+  if (!prizeName) {
+    throw new Error("Prize name is required.");
+  }
 
-    setPrizes((current) =>
-      current.map((prize) =>
-        prize.rank === rank
-          ? {
-              ...prize,
-              amount: Number.isFinite(amount) ? amount : 0,
-            }
-          : prize,
-      ),
+  if (
+    !Number.isInteger(input.totalNumbers) ||
+    input.totalNumbers < 5
+  ) {
+    throw new Error(
+      "Total numbers must be at least 5.",
     );
   }
 
-  function updatePrizeLabel(rank: number, value: string) {
-    setPrizes((current) =>
-      current.map((prize) =>
-        prize.rank === rank
-          ? { ...prize, label: value }
-          : prize,
-      ),
+  if (
+    !Number.isFinite(input.entryFee) ||
+    input.entryFee <= 0
+  ) {
+    throw new Error(
+      "Entry fee must be greater than 0.",
     );
   }
 
-  function handlePrizeImageChange(
-    event: ChangeEvent<HTMLInputElement>,
+  if (
+    !Number.isInteger(input.winnerCount) ||
+    input.winnerCount < 1 ||
+    input.winnerCount > input.totalNumbers
   ) {
-    const file = event.target.files?.[0];
-    if (!file) return;
-
-    setError(null);
-
-    if (!ALLOWED_IMAGE_TYPES.includes(file.type)) {
-      setError("JPG፣ PNG፣ WEBP ወይም GIF ምስል ብቻ ይምረጡ።");
-      event.target.value = "";
-      return;
-    }
-
-    if (file.size > MAX_IMAGE_SIZE) {
-      setError("የምስሉ መጠን ከ2 MB መብለጥ የለበትም።");
-      event.target.value = "";
-      return;
-    }
-
-    setReadingPrizeImage(true);
-    const reader = new FileReader();
-
-    reader.onload = () => {
-      if (typeof reader.result === "string") {
-        setPrizeImageUrl(reader.result);
-        setPrizeImageName(file.name);
-      } else {
-        setError("ምስሉን ማንበብ አልተቻለም።");
-      }
-      setReadingPrizeImage(false);
-    };
-
-    reader.onerror = () => {
-      setError("ምስሉን ማንበብ አልተቻለም።");
-      setReadingPrizeImage(false);
-    };
-
-    reader.readAsDataURL(file);
+    throw new Error(
+      "Winner count must be at least 1 and cannot exceed total numbers.",
+    );
   }
 
-  function removePrizeImage() {
-    setPrizeImageUrl("");
-    setPrizeImageName("");
-    const input = document.getElementById(
-      "prize-image",
-    ) as HTMLInputElement | null;
-
-    if (input) input.value = "";
+  if (input.prizes.length !== input.winnerCount) {
+    throw new Error(
+      "Prize count must match winner count.",
+    );
   }
 
-  function toOptionalNumber(value: string): number | undefined {
-    const normalized = value.trim();
-    if (!normalized) return undefined;
+  const prizes = input.prizes.map(
+    (prize, index) => {
+      const rank = index + 1;
 
-    const parsed = Number.parseFloat(normalized);
-    return Number.isFinite(parsed) ? parsed : undefined;
-  }
-
-  async function handleSubmit(
-    event: FormEvent<HTMLFormElement>,
-  ) {
-    event.preventDefault();
-
-    setSaving(true);
-    setError(null);
-    setSuccess(null);
-
-    try {
-      const numbers = Number.parseInt(totalNumbers, 10);
-      const fee = Number.parseFloat(entryFee);
-      const winners = Number.parseInt(winnerCount, 10);
-
-      if (!Number.isInteger(numbers) || numbers < 5) {
-        throw new Error("የቁጥሮች ብዛት ቢያንስ 5 መሆን አለበት።");
-      }
-
-      if (!Number.isFinite(fee) || fee <= 0) {
-        throw new Error("የመግቢያ ክፍያ ከ0 በላይ መሆን አለበት።");
+      if (
+        prize.rank !== rank ||
+        !Number.isInteger(prize.rank)
+      ) {
+        throw new Error(
+          "Prize ranks must be sequential.",
+        );
       }
 
       if (
-        !Number.isInteger(winners) ||
-        winners < 1 ||
-        winners > numbers
+        !Number.isFinite(prize.amount) ||
+        prize.amount < 0
       ) {
         throw new Error(
-          "የአሸናፊዎች ብዛት ቢያንስ 1 እና ከጠቅላላ ቁጥሮች መብለጥ የለበትም።",
+          `Prize amount for rank ${rank} is invalid.`,
         );
       }
 
-      if (prizes.length !== winners) {
-        throw new Error(
-          "የPrize ቁጥር ከWinner ቁጥር ጋር መመሳሰል አለበት።",
-        );
-      }
+      return {
+        rank,
+        amount:
+          Math.round(prize.amount * 100) / 100,
+        label: (prize.label ?? "").trim(),
+      };
+    },
+  );
 
-      if (readingPrizeImage) {
-        throw new Error("ምስሉ እስኪጫን ይጠብቁ።");
-      }
-
-      await createAdminDraw({
+  return adminDrawRequest<AdminDrawResponse>(
+    "/admin/draws",
+    {
+      method: "POST",
+      body: {
         name,
-        description,
-        prizeType,
+        ...(input.description?.trim()
+          ? {
+              description:
+                input.description.trim(),
+            }
+          : {}),
+        prizeType: input.prizeType,
         prizeName,
-        prizeImageUrl,
-        prizeDescription,
-        displayedPrizeValue: toOptionalNumber(displayedPrizeValue),
-        actualPrizeCost: toOptionalNumber(actualPrizeCost),
-        totalNumbers: numbers,
-        entryFee: fee,
-        winnerCount: winners,
-        uniqueWinners,
-        startsAt: startsAt || undefined,
-        drawAt: drawAt || undefined,
+        ...(input.prizeImageUrl?.trim()
+          ? {
+              prizeImageUrl:
+                input.prizeImageUrl.trim(),
+            }
+          : {}),
+        ...(input.prizeDescription?.trim()
+          ? {
+              prizeDescription:
+                input.prizeDescription.trim(),
+            }
+          : {}),
+        ...(input.displayedPrizeValue !==
+        undefined
+          ? {
+              displayedPrizeValue:
+                input.displayedPrizeValue,
+            }
+          : {}),
+        ...(input.actualPrizeCost !==
+        undefined
+          ? {
+              actualPrizeCost:
+                input.actualPrizeCost,
+            }
+          : {}),
+        totalNumbers:
+          input.totalNumbers,
+        entryFee:
+          input.entryFee,
+        winnerCount:
+          input.winnerCount,
+        uniqueWinners:
+          input.uniqueWinners ?? true,
+        ...(input.startsAt
+          ? {
+              startsAt:
+                input.startsAt,
+            }
+          : {}),
+        ...(input.drawAt
+          ? {
+              drawAt:
+                input.drawAt,
+            }
+          : {}),
         prizes,
-      });
+      },
+      signal,
+    },
+  );
+}
 
-      setSuccess(`ዕጣው "${name}" በDraft ሁኔታ ተፈጥሯል።`);
+export async function openAdminDraw(
+  drawId: string,
+  signal?: AbortSignal,
+): Promise<AdminDrawResponse> {
+  const normalizedDrawId =
+    drawId.trim();
 
-      if (onCreated) onCreated();
-    } catch (submitError) {
-      setError(
-        submitError instanceof Error
-          ? submitError.message
-          : "ዕጣውን መፍጠር አልተቻለም።",
-      );
-    } finally {
-      setSaving(false);
-    }
+  if (!normalizedDrawId) {
+    throw new Error(
+      "Draw ID is required.",
+    );
   }
 
-  return (
-    <main className="admin-create-page">
-      <style>{`
-        .admin-create-page {
-          min-height: 100%;
-          width: 100%;
-          max-width: 760px;
-          margin: 0 auto;
-          padding: 20px 16px 40px;
-          box-sizing: border-box;
-          color: #f4f7fb;
-          background: #0b0f14;
-        }
-        .admin-create-header { margin-bottom: 20px; }
-        .admin-create-header h1 { margin: 0; font-size: 25px; line-height: 1.25; }
-        .admin-create-header p { margin: 8px 0 0; color: #9aa7b5; font-size: 14px; line-height: 1.6; }
-        .admin-create-section { margin-bottom: 14px; padding: 16px; border: 1px solid #202a35; border-radius: 16px; background: #111720; }
-        .admin-create-section h2 { margin: 0 0 14px; font-size: 16px; }
-        .admin-create-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
-        .admin-create-field { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
-        .admin-create-field.full { grid-column: 1 / -1; }
-        .admin-create-field label { color: #b7c1cd; font-size: 13px; }
-        .admin-create-field input, .admin-create-field select, .admin-create-field textarea {
-          width: 100%; box-sizing: border-box; border: 1px solid #293442;
-          border-radius: 10px; background: #0c1219; color: #f4f7fb;
-          padding: 11px 12px; font: inherit; outline: none;
-        }
-        .admin-create-field textarea { min-height: 88px; resize: vertical; }
-        .admin-create-field input:focus, .admin-create-field select:focus, .admin-create-field textarea:focus { border-color: #6d8cff; }
-        .admin-create-help { color: #7f8b98; font-size: 12px; line-height: 1.5; }
-        .admin-create-switch { display: flex; align-items: center; gap: 10px; min-height: 44px; color: #dbe2ea; font-size: 14px; }
-        .admin-create-switch input { width: 20px; height: 20px; }
-        .admin-prize-list { display: flex; flex-direction: column; gap: 8px; }
-        .admin-prize-row { display: grid; grid-template-columns: 72px minmax(0, 1fr); gap: 10px; align-items: center; }
-        .admin-prize-rank { color: #c7d0da; font-size: 13px; }
-        .admin-prize-row input { width: 100%; box-sizing: border-box; border: 1px solid #293442; border-radius: 10px; background: #0c1219; color: #f4f7fb; padding: 10px 12px; font: inherit; }
-        .admin-create-summary { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-top: 14px; }
-        .admin-create-stat { padding: 12px; border-radius: 12px; background: #0c1219; border: 1px solid #202a35; }
-        .admin-create-stat span { display: block; color: #7f8b98; font-size: 11px; margin-bottom: 5px; }
-        .admin-create-stat strong { font-size: 15px; }
-        .admin-create-message { margin-bottom: 14px; padding: 12px 14px; border-radius: 12px; font-size: 13px; line-height: 1.5; }
-        .admin-create-error { border: 1px solid #713b43; background: #29151a; color: #ffb8c1; }
-        .admin-create-success { border: 1px solid #315c48; background: #12251c; color: #a8e6c6; }
-        .admin-create-submit { width: 100%; min-height: 48px; border: 0; border-radius: 12px; background: #e7edf5; color: #0b0f14; font: inherit; font-weight: 700; cursor: pointer; }
-        .admin-create-submit:disabled { opacity: .55; cursor: not-allowed; }
-        .admin-image-preview { display: block; width: 100%; max-height: 240px; object-fit: contain; border-radius: 12px; background: #080c11; border: 1px solid #293442; }
-        .admin-image-remove { padding: 9px 12px; border: 1px solid #713b43; border-radius: 9px; background: #29151a; color: #ffb8c1; font: inherit; cursor: pointer; }
-        @media (max-width: 560px) {
-          .admin-create-grid, .admin-create-summary { grid-template-columns: 1fr; }
-          .admin-create-field.full { grid-column: auto; }
-          .admin-create-page { padding-left: 12px; padding-right: 12px; }
-        }
-      `}</style>
+  return adminDrawRequest<AdminDrawResponse>(
+    `/admin/draws/${encodeURIComponent(
+      normalizedDrawId,
+    )}/open`,
+    {
+      method: "POST",
+      signal,
+    },
+  );
+}
 
-      <header className="admin-create-header">
-        <h1>አዲስ ዕጣ ፍጠር</h1>
-        <p>የዕጣውን ቁጥር፣ መግቢያ ክፍያ፣ ሽልማት እና አሸናፊዎች አዘጋጅ።</p>
-      </header>
+export async function closeAdminDraw(
+  drawId: string,
+  signal?: AbortSignal,
+): Promise<AdminDrawResponse> {
+  const normalizedDrawId =
+    drawId.trim();
 
-      {error && <div className="admin-create-message admin-create-error">{error}</div>}
-      {success && <div className="admin-create-message admin-create-success">{success}</div>}
+  if (!normalizedDrawId) {
+    throw new Error(
+      "Draw ID is required.",
+    );
+  }
 
-      <form onSubmit={handleSubmit}>
-        <section className="admin-create-section">
-          <h2>ዋና መረጃ</h2>
-          <div className="admin-create-grid">
-            <div className="admin-create-field full">
-              <label htmlFor="draw-name">የዕጣ ስም</label>
-              <input id="draw-name" value={name} onChange={(event) => setName(event.target.value)} placeholder="ለምሳሌ Addis ዕጣ — የሳምንቱ ዕጣ" required />
-            </div>
-            <div className="admin-create-field full">
-              <label htmlFor="draw-description">መግለጫ</label>
-              <textarea id="draw-description" value={description} onChange={(event) => setDescription(event.target.value)} placeholder="ስለ ዕጣው አጭር መረጃ" />
-            </div>
-            <div className="admin-create-field">
-              <label htmlFor="total-numbers">ጠቅላላ ቁጥሮች</label>
-              <input id="total-numbers" type="number" min="5" value={totalNumbers} onChange={(event) => setTotalNumbers(event.target.value)} />
-            </div>
-            <div className="admin-create-field">
-              <label htmlFor="entry-fee">የመግቢያ ክፍያ (ETB)</label>
-              <input id="entry-fee" type="number" min="0.01" step="0.01" value={entryFee} onChange={(event) => setEntryFee(event.target.value)} />
-            </div>
-          </div>
-        </section>
-
-        <section className="admin-create-section">
-          <h2>ሽልማት</h2>
-          <div className="admin-create-grid">
-            <div className="admin-create-field">
-              <label htmlFor="prize-type">የሽልማት አይነት</label>
-              <select id="prize-type" value={prizeType} onChange={(event) => setPrizeType(event.target.value as "cash" | "physical")}>
-                <option value="cash">ገንዘብ</option>
-                <option value="physical">እቃ / ንብረት</option>
-              </select>
-            </div>
-            <div className="admin-create-field">
-              <label htmlFor="prize-name">የሽልማት ስም</label>
-              <input id="prize-name" value={prizeName} onChange={(event) => setPrizeName(event.target.value)} placeholder="ለምሳሌ የገንዘብ ሽልማት" required />
-            </div>
-
-            <div className="admin-create-field full">
-              <label htmlFor="prize-image">የሽልማት ምስል Upload image</label>
-              <input
-                id="prize-image"
-                type="file"
-                accept="image/jpeg,image/png,image/webp,image/gif"
-                disabled={readingPrizeImage || saving}
-                onChange={handlePrizeImageChange}
-              />
-              <span className="admin-create-help">
-                {readingPrizeImage
-                  ? "ምስሉ በመጫን ላይ..."
-                  : prizeImageName
-                    ? `የተመረጠ፦ ${prizeImageName}`
-                    : "ከስልክዎ Gallery ምስል ይምረጡ። JPG/PNG/WEBP/GIF፣ ከ2 MB በታች።"}
-              </span>
-              {prizeImageUrl && (
-                <div style={{ display: "grid", gap: 8, marginTop: 8 }}>
-                  <img className="admin-image-preview" src={prizeImageUrl} alt="የሽልማት ቅድመ እይታ" />
-                  <button type="button" className="admin-image-remove" onClick={removePrizeImage}>
-                    ምስሉን አስወግድ
-                  </button>
-                </div>
-              )}
-            </div>
-
-            <div className="admin-create-field full">
-              <label htmlFor="prize-description">የሽልማት መግለጫ</label>
-              <textarea id="prize-description" value={prizeDescription} onChange={(event) => setPrizeDescription(event.target.value)} placeholder="ሽልማቱ ምን እንደሆነ ዝርዝር መረጃ" />
-            </div>
-            <div className="admin-create-field">
-              <label htmlFor="displayed-value">የሚታይ ዋጋ (ETB)</label>
-              <input id="displayed-value" type="number" min="0" step="0.01" value={displayedPrizeValue} onChange={(event) => setDisplayedPrizeValue(event.target.value)} />
-            </div>
-            <div className="admin-create-field">
-              <label htmlFor="actual-cost">ትክክለኛ የግዢ ዋጋ (ETB)</label>
-              <input id="actual-cost" type="number" min="0" step="0.01" value={actualPrizeCost} onChange={(event) => setActualPrizeCost(event.target.value)} />
-            </div>
-          </div>
-        </section>
-
-        <section className="admin-create-section">
-          <h2>አሸናፊዎች እና Prize Distribution</h2>
-          <div className="admin-create-grid">
-            <div className="admin-create-field">
-              <label htmlFor="winner-count">የአሸናፊዎች ብዛት</label>
-              <input id="winner-count" type="number" min="1" max={totalNumbers || "1000000"} value={winnerCount} onChange={(event) => updateWinnerCount(event.target.value)} />
-            </div>
-            <div className="admin-create-field">
-              <label>ልዩ አሸናፊዎች</label>
-              <label className="admin-create-switch">
-                <input type="checkbox" checked={uniqueWinners} onChange={(event) => setUniqueWinners(event.target.checked)} />
-                አንድ ተጠቃሚ ከአንድ በላይ አሸናፊ እንዳይሆን
-              </label>
-            </div>
-          </div>
-
-          <div className="admin-prize-list">
-            {prizes.map((prize) => (
-              <div className="admin-prize-row" key={prize.rank}>
-                <div className="admin-prize-rank">#{prize.rank} አሸናፊ</div>
-                {prizeType === "physical" ? (
-                  <input type="text" maxLength={200} value={prize.label ?? ""} onChange={(event) => updatePrizeLabel(prize.rank, event.target.value)} placeholder={`ለ${prize.rank}ኛ ደረጃ የሚሰጠው ዕቃ (ለምሳሌ ስልክ)`} aria-label={`Prize item ${prize.rank}`} />
-                ) : (
-                  <input type="number" min="0" step="0.01" value={prize.amount} onChange={(event) => updatePrizeAmount(prize.rank, event.target.value)} aria-label={`Prize ${prize.rank}`} />
-                )}
-              </div>
-            ))}
-          </div>
-
-          <div className="admin-create-summary">
-            <div className="admin-create-stat"><span>Prize Pool</span><strong>{formatAmount(totalPrize)} ETB</strong></div>
-            <div className="admin-create-stat"><span>100% ቢሞላ Collection</span><strong>{formatAmount(estimatedCollection)} ETB</strong></div>
-            <div className="admin-create-stat"><span>ግምታዊ ልዩነት</span><strong>{formatAmount(estimatedDifference)} ETB</strong></div>
-          </div>
-        </section>
-
-        <section className="admin-create-section">
-          <h2>የዕጣ ጊዜ ማስተካከያ</h2>
-          <div className="admin-create-grid">
-            <div className="admin-create-field">
-              <label htmlFor="starts-at">መጀመሪያ (አማራጭ)</label>
-              <input id="starts-at" type="datetime-local" value={startsAt} onChange={(event) => setStartsAt(event.target.value)} />
-            </div>
-            <div className="admin-create-field full">
-              <label htmlFor="draw-at">ዕጣ የሚወጣበት ጊዜ (አማራጭ)</label>
-              <input id="draw-at" type="datetime-local" value={drawAt} onChange={(event) => setDrawAt(event.target.value)} />
-              <div className="admin-create-help">
-                ዕጣው ቁጥሮቹ ሲሞሉ በራስ-ሰር ይዘጋል። የመጨረሻ ጊዜ የለውም።
-              </div>
-            </div>
-          </div>
-        </section>
-
-        <button className="admin-create-submit" type="submit" disabled={saving || readingPrizeImage}>
-          {saving ? "በመፍጠር ላይ..." : "ዕጣውን Draft ፍጠር"}
-        </button>
-      </form>
-    </main>
+  return adminDrawRequest<AdminDrawResponse>(
+    `/admin/draws/${encodeURIComponent(
+      normalizedDrawId,
+    )}/close`,
+    {
+      method: "POST",
+      signal,
+    },
   );
 }
