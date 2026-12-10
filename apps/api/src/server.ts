@@ -279,9 +279,9 @@ async function sendScreenshotReceived(
       "✅ Screenshot ተቀብለናል።\n\n" +
         "🎁 ሽልማትዎ በአካል የሚሰጥ ስለሆነ፣ የሽልማቱን ተቀባይ መረጃ ያስገቡ።\n\n" +
         "በዚህ ቅርጽ ይላኩ፦\n" +
-        "ሙሉ ስም | ስልክ ቁጥር\n\n" +
+        "ሙሉ ስም ስልክ ቁጥር\n\n" +
         "ለምሳሌ፦\n" +
-        "Pink Getahun | 0912345678\n\n" +
+        "Pink Getahun 0912345678\n\n" +
         "⚠️ ስምዎንና ስልክ ቁጥርዎን በዚህ private chat ብቻ ይላኩ።",
     );
     return;
@@ -402,17 +402,34 @@ function parsePhysicalRecipientMessage(
 } | null {
   const separatorIndex = text.indexOf("|");
 
-  if (separatorIndex < 0) {
-    return null;
+  let fullName: string;
+  let phone: string;
+
+  if (separatorIndex >= 0) {
+    fullName = text
+      .slice(0, separatorIndex)
+      .trim();
+
+    phone = text
+      .slice(separatorIndex + 1)
+      .trim();
+  } else {
+    /*
+     * Space-separated format:
+     * "ሙሉ ስም 0912345678"
+     * The phone number is the last word.
+     */
+    const match = text
+      .trim()
+      .match(/^(.+)\s+(\+?\d[\d-]*)$/u);
+
+    if (!match) {
+      return null;
+    }
+
+    fullName = match[1].trim();
+    phone = match[2].trim();
   }
-
-  const fullName = text
-    .slice(0, separatorIndex)
-    .trim();
-
-  const phone = text
-    .slice(separatorIndex + 1)
-    .trim();
 
   if (!fullName || !phone) {
     return null;
@@ -501,7 +518,7 @@ async function handleWinnerPhoto(
         chatId,
         "ℹ️ Screenshot ቀድሞ ተቀብሏል።\n\n" +
           "አሁን ሙሉ ስምዎንና ስልክ ቁጥርዎን ይላኩ።\n" +
-          "ምሳሌ፦ Pink Getahun | 0912345678",
+          "ምሳሌ፦ Pink Getahun 0912345678",
       );
     }
 
@@ -637,9 +654,9 @@ async function handleWinnerPhysicalRecipientText(
       chatId,
       "⚠️ የተቀባይ መረጃው ትክክል አይደለም።\n\n" +
         "እባክዎ በዚህ ቅርጽ ይላኩ፦\n" +
-        "ሙሉ ስም | ስልክ ቁጥር\n\n" +
+        "ሙሉ ስም ስልክ ቁጥር\n\n" +
         "ምሳሌ፦\n" +
-        "Pink Getahun | 0912345678",
+        "Pink Getahun 0912345678",
     );
     return true;
   }
