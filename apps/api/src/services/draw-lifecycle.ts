@@ -218,7 +218,15 @@ async function validateDrawReady(
     totalPrize += amount;
   }
 
-  if (totalPrize <= 0) {
+  /*
+   * A cash draw must have a payout pool.
+   * A physical-prize draw has no cash amounts
+   * (the prize is an item), so a zero pool is valid.
+   */
+  if (
+    totalPrize <= 0 &&
+    draw.prize_type !== "physical"
+  ) {
     throw new Error(
       "PRIZE_POOL_MUST_BE_GREATER_THAN_ZERO",
     );
