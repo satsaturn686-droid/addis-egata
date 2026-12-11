@@ -167,6 +167,15 @@ router.post(
         return;
       }
 
+      if (!senderName || senderName.length < 2) {
+        res.status(400).json({
+          error: "SENDER_NAME_REQUIRED",
+          message:
+            "The name of the person who sent the payment is required.",
+        });
+        return;
+      }
+
       const deposit =
         await createWalletDeposit(
           req.user.id,
