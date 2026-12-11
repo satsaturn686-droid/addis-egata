@@ -5,6 +5,7 @@ import express, {
   type Response,
 } from "express";
 import cors from "cors";
+import { timingSafeEqual } from "node:crypto";
 
 import { checkDatabase, pool } from "./db.js";
 import authRouter from "./routes/auth.js";
@@ -756,11 +757,70 @@ async function configureTelegramBot(): Promise<void> {
 }
 
 /*
- * CORS
+ * Security basics
  */
+app.set("trust proxy", 1);
+app.disable("x-powered-by");
+
+app.use((_req, res, next) => {
+  res.setHeader("X-Content-Type-Options", "nosniff");
+  res.setHeader("Referrer-Policy", "no-referrer");
+  res.setHeader("X-Frame-Options", "DENY");
+  next();
+});
+
+function secretsMatch(
+  received: string,
+  expected: string,
+): boolean {
+  const a = Buffer.from(received);
+  const b = Buffer.from(expected);
+
+  return (
+    a.length === b.length &&
+    timingSafeEqual(a, b)
+  );
+}
+
+/*
+ * CORS
+ *
+ * Only the Mini App website may call this API from a
+ * browser. Requests without an Origin header (Telegram
+ * servers, GitHub Actions, curl) are not affected.
+ * More origins can be added with the optional
+ * CORS_ALLOWED_ORIGINS variable (comma separated).
+ */
+function toOrigin(value: string): string {
+  try {
+    return new URL(value.trim()).origin;
+  } catch {
+    return "";
+  }
+}
+
+const allowedOrigins = new Set<string>(
+  [
+    "https://addis-egata-web.onrender.com",
+    MINI_APP_URL,
+    "http://localhost:5173",
+    "http://127.0.0.1:5173",
+    ...(
+      process.env.CORS_ALLOWED_ORIGINS ?? ""
+    ).split(","),
+  ]
+    .map(toOrigin)
+    .filter(Boolean),
+);
+
 app.use(
   cors({
-    origin: true,
+    origin: (origin, callback) => {
+      callback(
+        null,
+        !origin || allowedOrigins.has(origin),
+      );
+    },
     credentials: true,
   }),
 );
@@ -775,6 +835,109 @@ app.use(
 );
 
 /*
+ * Simple in-memory rate limiter (no extra packages).
+ *
+ * Signed-in users are counted per session, everybody
+ * else per IP address. Limits are generous so that
+ * many users behind one mobile-network IP are not
+ * blocked, but floods and brute-force are stopped.
+ */
+type RateBucket = {
+  count: number;
+  resetAt: number;
+};
+
+const RATE_WINDOW_MS = 60_000;
+const rateBuckets = new Map<string, RateBucket>();
+
+setInterval(() => {
+  const now = Date.now();
+
+  for (const [key, bucket] of rateBuckets) {
+    if (bucket.resetAt <= now) {
+      rateBuckets.delete(key);
+    }
+  }
+
+  if (rateBuckets.size > 100_000) {
+    rateBuckets.clear();
+  }
+}, RATE_WINDOW_MS).unref();
+
+app.use(
+  (req: Request, res: Response, next: NextFunction) => {
+    if (
+      req.path === "/health" ||
+      req.path.startsWith("/health/") ||
+      req.path === "/telegram/webhook" ||
+      req.path === "/internal/scheduled-draws"
+    ) {
+      next();
+      return;
+    }
+
+    const credential =
+      req.header("authorization") ||
+      req.header("x-telegram-init-data") ||
+      "";
+
+    const signedIn = credential.length > 0;
+    const isWrite =
+      req.method !== "GET" &&
+      req.method !== "HEAD" &&
+      req.method !== "OPTIONS";
+
+    const identity = signedIn
+      ? `a:${credential.slice(-48)}`
+      : `ip:${req.ip ?? "unknown"}`;
+
+    const limit = isWrite
+      ? signedIn
+        ? 60
+        : 90
+      : signedIn
+        ? 400
+        : 1500;
+
+    const key = `${identity}|${isWrite ? "w" : "r"}`;
+    const now = Date.now();
+    const bucket = rateBuckets.get(key);
+
+    if (!bucket || bucket.resetAt <= now) {
+      rateBuckets.set(key, {
+        count: 1,
+        resetAt: now + RATE_WINDOW_MS,
+      });
+      next();
+      return;
+    }
+
+    bucket.count += 1;
+
+    if (bucket.count > limit) {
+      res.setHeader(
+        "Retry-After",
+        String(
+          Math.max(
+            1,
+            Math.ceil((bucket.resetAt - now) / 1000),
+          ),
+        ),
+      );
+
+      res.status(429).json({
+        error: "RATE_LIMITED",
+        message:
+          "Too many requests. Please wait a moment and try again.",
+      });
+      return;
+    }
+
+    next();
+  },
+);
+
+/*
  * Telegram bot webhook
  *
  * POST /telegram/webhook
@@ -782,21 +945,30 @@ app.use(
 app.post(
   "/telegram/webhook",
   async (req, res) => {
-    if (TELEGRAM_WEBHOOK_SECRET) {
-      const receivedSecret =
-        req.header(
-          "x-telegram-bot-api-secret-token",
-        ) ?? "";
+    // Fail closed: without a configured secret the
+    // webhook accepts nothing.
+    if (!TELEGRAM_WEBHOOK_SECRET) {
+      res.status(503).json({
+        error: "WEBHOOK_SECRET_NOT_CONFIGURED",
+      });
+      return;
+    }
 
-      if (
-        receivedSecret !==
-        TELEGRAM_WEBHOOK_SECRET
-      ) {
-        res.status(401).json({
-          error: "UNAUTHORIZED",
-        });
-        return;
-      }
+    const receivedSecret =
+      req.header(
+        "x-telegram-bot-api-secret-token",
+      ) ?? "";
+
+    if (
+      !secretsMatch(
+        receivedSecret,
+        TELEGRAM_WEBHOOK_SECRET,
+      )
+    ) {
+      res.status(401).json({
+        error: "UNAUTHORIZED",
+      });
+      return;
     }
 
     res.status(200).json({
@@ -983,6 +1155,25 @@ app.post(
  */
 app.get(
   "/health",
+  (_req, res) => {
+    // Light check: does not touch the database, so
+    // Render's frequent health checks cannot keep the
+    // free Neon database awake.
+    res.status(200).json({
+      ok: true,
+      service: "addis-egata-api",
+      timestamp: new Date().toISOString(),
+    });
+  },
+);
+
+/*
+ * Database health check
+ *
+ * GET /health/db
+ */
+app.get(
+  "/health/db",
   async (_req, res) => {
     const databaseOk = await checkDatabase();
 
@@ -1109,7 +1300,7 @@ app.post(
     const expected =
       `Bearer ${SCHEDULED_DRAWS_CRON_TOKEN}`;
 
-    if (authorization !== expected) {
+    if (!secretsMatch(authorization, expected)) {
       res.status(401).json({
         error: "UNAUTHORIZED",
       });
@@ -1142,7 +1333,10 @@ app.post(
 /*
  * In-process scheduled draw worker
  */
-const SCHEDULED_DRAWS_INTERVAL_MS = 60_000;
+// Every 10 minutes: the free Neon database can go to
+// sleep in between. GitHub Actions also calls the
+// worker every 30 minutes.
+const SCHEDULED_DRAWS_INTERVAL_MS = 600_000;
 
 let scheduledDrawsRunning = false;
 
@@ -1216,6 +1410,13 @@ app.use(
     });
   },
 );
+
+/*
+ * A stray failed background task must not crash the API.
+ */
+process.on("unhandledRejection", (reason) => {
+  console.error("Unhandled promise rejection:", reason);
+});
 
 /*
  * Start API
