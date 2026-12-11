@@ -56,7 +56,7 @@ button:focus-visible {
   padding:
     calc(14px + env(safe-area-inset-top))
     16px
-    calc(24px + env(safe-area-inset-bottom));
+    calc(84px + env(safe-area-inset-bottom));
 }
 
 /* Header */
