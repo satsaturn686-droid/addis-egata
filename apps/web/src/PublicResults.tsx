@@ -339,6 +339,15 @@ onClose={() => setLiveOverlayOpen(false)}
           <div>
             <p className="results-kicker">🔴 በቀጥታ ላይ</p>
             <h3>{liveDraw.drawName}</h3>
+
+            <p className="results-kicker">
+              🎱{" "}
+              {Math.min(
+                liveDraw.revealedWinnerCount + 1,
+                liveDraw.totalWinnerCount,
+              )}
+              ኛ ዕጣ ከ{liveDraw.totalWinnerCount} እየወጣ ነው
+            </p>
           </div>
 
           <span className="results-completed">
