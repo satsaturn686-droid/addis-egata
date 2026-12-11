@@ -1,6 +1,7 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import {
+  getMyWinnerIds,
   getWinnerClaimLink,
   type LiveDrawState,
   type PublicDrawResult,
@@ -38,6 +39,169 @@ function getWinnerName(
   }
 
   return "ተሳታፊ";
+}
+
+type DrawSound = {
+  unlock: () => void;
+  setMuted: (value: boolean) => void;
+  tumbleStart: () => void;
+  tumbleStop: () => void;
+  drop: () => void;
+  fanfare: () => void;
+  dispose: () => void;
+};
+
+/*
+ * Draw sounds are synthesized with the Web Audio
+ * API (no audio files). If the phone blocks audio,
+ * everything simply stays silent.
+ */
+function createDrawSound(): DrawSound {
+  let ctx: AudioContext | null = null;
+  let muted = false;
+  let timer: number | null = null;
+
+  function getContext(): AudioContext | null {
+    try {
+      if (!ctx) {
+        const Ctor =
+          window.AudioContext ??
+          (
+            window as unknown as {
+              webkitAudioContext?: typeof AudioContext;
+            }
+          ).webkitAudioContext;
+
+        if (!Ctor) {
+          return null;
+        }
+
+        ctx = new Ctor();
+      }
+
+      if (ctx.state === "suspended") {
+        void ctx.resume().catch(() => undefined);
+      }
+
+      return ctx;
+    } catch {
+      return null;
+    }
+  }
+
+  function tone(
+    frequency: number,
+    start: number,
+    duration: number,
+    type: OscillatorType,
+    gain: number,
+    endFrequency?: number,
+  ): void {
+    if (muted) {
+      return;
+    }
+
+    const c = getContext();
+
+    if (!c) {
+      return;
+    }
+
+    try {
+      const at = c.currentTime + start;
+      const osc = c.createOscillator();
+      const amp = c.createGain();
+
+      osc.type = type;
+      osc.frequency.setValueAtTime(frequency, at);
+
+      if (endFrequency) {
+        osc.frequency.exponentialRampToValueAtTime(
+          endFrequency,
+          at + duration,
+        );
+      }
+
+      amp.gain.setValueAtTime(gain, at);
+      amp.gain.exponentialRampToValueAtTime(
+        0.0001,
+        at + duration,
+      );
+
+      osc.connect(amp);
+      amp.connect(c.destination);
+      osc.start(at);
+      osc.stop(at + duration + 0.03);
+    } catch {
+      // Sound is optional.
+    }
+  }
+
+  function stopTumble(): void {
+    if (timer !== null) {
+      window.clearInterval(timer);
+      timer = null;
+    }
+  }
+
+  return {
+    unlock() {
+      getContext();
+    },
+    setMuted(value: boolean) {
+      muted = value;
+
+      if (value) {
+        stopTumble();
+      }
+    },
+    tumbleStart() {
+      if (timer !== null || muted) {
+        return;
+      }
+
+      timer = window.setInterval(() => {
+        tone(
+          650 + Math.random() * 900,
+          0,
+          0.05,
+          "triangle",
+          0.05,
+        );
+
+        if (Math.random() < 0.3) {
+          tone(160, 0, 0.08, "sine", 0.08);
+        }
+      }, 75);
+    },
+    tumbleStop: stopTumble,
+    drop() {
+      tone(900, 0, 0.35, "sine", 0.12, 180);
+      tone(1318, 0.35, 0.5, "sine", 0.12);
+      tone(1760, 0.42, 0.6, "sine", 0.08);
+    },
+    fanfare() {
+      [523, 659, 784, 1047].forEach(
+        (note, index) => {
+          tone(
+            note,
+            index * 0.15,
+            0.5,
+            "triangle",
+            0.12,
+          );
+        },
+      );
+    },
+    dispose() {
+      stopTumble();
+
+      if (ctx) {
+        void ctx.close().catch(() => undefined);
+        ctx = null;
+      }
+    },
+  };
 }
 
 function WinnerBall({
@@ -590,6 +754,34 @@ function CompletedDraw({
       instant ? result.winners.length : 0,
     );
 
+  const [myWinnerIds, setMyWinnerIds] =
+    useState<string[]>([]);
+
+  useEffect(() => {
+    if (result.prizeType !== "physical") {
+      setMyWinnerIds([]);
+      return;
+    }
+
+    let cancelled = false;
+
+    void getMyWinnerIds(result.drawId)
+      .then((ids) => {
+        if (!cancelled) {
+          setMyWinnerIds(ids);
+        }
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setMyWinnerIds([]);
+        }
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [result.drawId, result.prizeType]);
+
   useEffect(() => {
     if (instant) {
       setVisibleCount(
@@ -717,7 +909,13 @@ function CompletedDraw({
 
           {result.prizeType ===
           "physical"
-            ? result.winners.map(
+            ? result.winners
+                .filter((winner) =>
+                  myWinnerIds.includes(
+                    winner.id,
+                  ),
+                )
+                .map(
                 (winner) => (
                   <WinnerClaimButton
                     key={`claim-${winner.id}`}
@@ -836,6 +1034,69 @@ function LiveDrawing({
         ? `ቀጣዩ (${live.revealedWinnerCount + 1}ኛ) ዕጣ በ${nextSeconds} ሰከንድ ውስጥ...`
         : "ሁሉም አሸናፊዎች ተገልጠዋል።";
 
+  const soundRef =
+    useRef<DrawSound | null>(null);
+
+  if (soundRef.current === null) {
+    soundRef.current = createDrawSound();
+  }
+
+  const previousCountRef = useRef(
+    live.revealedWinnerCount,
+  );
+
+  const [muted, setMuted] =
+    useState(false);
+
+  useEffect(() => {
+    soundRef.current?.setMuted(muted);
+  }, [muted]);
+
+  useEffect(() => {
+    if (showMachine && !muted) {
+      soundRef.current?.tumbleStart();
+    } else {
+      soundRef.current?.tumbleStop();
+    }
+  }, [showMachine, muted]);
+
+  useEffect(() => {
+    if (
+      live.revealedWinnerCount >
+      previousCountRef.current
+    ) {
+      soundRef.current?.drop();
+
+      if (
+        live.revealedWinnerCount >=
+        live.totalWinnerCount
+      ) {
+        const timer = window.setTimeout(
+          () => soundRef.current?.fanfare(),
+          1200,
+        );
+
+        previousCountRef.current =
+          live.revealedWinnerCount;
+
+        return () =>
+          window.clearTimeout(timer);
+      }
+    }
+
+    previousCountRef.current =
+      live.revealedWinnerCount;
+  }, [
+    live.revealedWinnerCount,
+    live.totalWinnerCount,
+  ]);
+
+  useEffect(() => {
+    return () => {
+      soundRef.current?.dispose();
+    };
+  }, []);
+
   return (
     <section
       className="live-draw-card"
@@ -884,6 +1145,23 @@ function LiveDrawing({
           {" አሸናፊ"}
         </span>
       </div>
+
+      <button
+        type="button"
+        onClick={() => {
+          soundRef.current?.unlock();
+          setMuted((value) => !value);
+        }}
+        aria-label="ድምጽ"
+        style={{
+          alignSelf: "flex-end",
+          padding: "4px 12px",
+          borderRadius: "999px",
+          fontSize: "13px",
+        }}
+      >
+        {muted ? "🔇 ድምጽ ዝግ" : "🔊 ድምጽ"}
+      </button>
 
       {showMachine ? (
         <BingoMachine
