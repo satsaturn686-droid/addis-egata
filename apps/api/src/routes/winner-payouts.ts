@@ -1,6 +1,8 @@
 
 import { Router } from "express";
 
+import { pool } from "../db.js";
+
 import {
   requireAdmin,
   requireTelegramAuth,
@@ -168,6 +170,74 @@ router.get("/mine", async (req, res) => {
     });
   }
 });
+
+/*
+ * GET /winner-payouts/my-winner-ids/:drawId
+ *
+ * Returns only the winner IDs of the signed-in
+ * user in the given draw, so the app can show
+ * the claim button to the real winner only.
+ */
+router.get(
+  "/my-winner-ids/:drawId",
+  async (req, res) => {
+    try {
+      if (!req.user) {
+        res.status(401).json({
+          error: "AUTHENTICATION_REQUIRED",
+          message: "Authentication is required.",
+        });
+        return;
+      }
+
+      const drawId = getRouteParam(req.params.drawId);
+
+      if (
+        !/^[0-9a-fA-F-]{36}$/.test(drawId)
+      ) {
+        res.status(200).json({ winnerIds: [] });
+        return;
+      }
+
+      if (!pool) {
+        throw new Error(
+          "DATABASE_URL is not configured",
+        );
+      }
+
+      const result = await pool.query<{
+        id: string;
+      }>(
+        `
+          SELECT w.id
+          FROM winners w
+          INNER JOIN users u
+            ON u.id = w.user_id
+          WHERE w.draw_id = $1
+            AND u.telegram_id = $2
+        `,
+        [drawId, Number(req.user.telegramId)],
+      );
+
+      res.status(200).json({
+        winnerIds: result.rows.map(
+          (row) => row.id,
+        ),
+      });
+    } catch (error) {
+      console.error(
+        "Get my winner ids error:",
+        error,
+      );
+
+      res.status(500).json({
+        error: "MY_WINNER_IDS_LOAD_FAILED",
+        message:
+          "Your winner information could not be loaded.",
+      });
+    }
+  },
+);
 
 /*
  * GET /winner-payouts/claim-link/:winnerId
