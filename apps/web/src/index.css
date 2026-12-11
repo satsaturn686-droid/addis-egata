@@ -8,7 +8,7 @@
     sans-serif;
 
   color: #202124;
-  background: #f7f8fa;
+  background: #f3f0e6;
   font-synthesis: none;
   text-rendering: optimizeLegibility;
 }
@@ -19,7 +19,7 @@
 
 html {
   min-width: 320px;
-  background: #f7f8fa;
+  background: #f3f0e6;
 }
 
 body {
@@ -29,10 +29,10 @@ body {
   background:
     radial-gradient(
       circle at 50% -10%,
-      rgba(220, 174, 65, 0.14),
+      rgba(220, 174, 65, 0.2),
       transparent 42%
     ),
-    #f7f8fa;
+    #f3f0e6;
 }
 
 button {
@@ -66,12 +66,17 @@ button:focus-visible {
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  margin-bottom: 28px;
+  margin-bottom: 14px;
+  padding: 14px 16px;
+  border: 1px solid rgba(214, 166, 59, 0.45);
+  border-radius: 20px;
+  background: linear-gradient(135deg, #0c281c, #14402d);
+  box-shadow: 0 10px 28px rgba(12, 40, 28, 0.25);
 }
 
 .brand {
   margin: 0;
-  color: #17191c;
+  color: #e8be58;
   font-size: 17px;
   font-weight: 900;
   letter-spacing: 0.08em;
@@ -79,14 +84,14 @@ button:focus-visible {
 
 .tagline {
   margin: 4px 0 0;
-  color: #777d86;
+  color: #b9cdbf;
   font-size: 11px;
 }
 
 .profile-button {
   width: 40px;
   height: 40px;
-  border: 1px solid #e2e4e8;
+  border: 1px solid rgba(214, 166, 59, 0.55);
   border-radius: 50%;
   color: #30343a;
   background: #ffffff;
@@ -98,6 +103,17 @@ button:focus-visible {
 
 .hero {
   margin-bottom: 18px;
+  padding: 18px 18px 20px;
+  border: 1px solid rgba(214, 166, 59, 0.35);
+  border-radius: 20px;
+  background: linear-gradient(135deg, #123826, #0c281c);
+  box-shadow: 0 10px 28px rgba(12, 40, 28, 0.2);
+}
+
+.hero .status-badge {
+  border-color: rgba(232, 190, 88, 0.5);
+  color: #f0cf75;
+  background: rgba(232, 190, 88, 0.14);
 }
 
 .status-badge {
@@ -115,7 +131,7 @@ button:focus-visible {
 
 .hero h1 {
   margin: 10px 0 6px;
-  color: #17191c;
+  color: #f7f0dc;
   font-size: clamp(26px, 7vw, 34px);
   line-height: 1.08;
   letter-spacing: -0.03em;
@@ -129,17 +145,21 @@ button:focus-visible {
   line-height: 1.55;
 }
 
+.hero .hero-description {
+  color: #cddbd0;
+}
+
 /* Main draw card */
 
 .draw-card {
   overflow: hidden;
   padding: 14px;
-  border: 1px solid #e4e6e9;
+  border: 1px solid rgba(200, 148, 46, 0.35);
   border-radius: 22px;
-  background: #ffffff;
+  background: #fffdf7;
   box-shadow:
-    0 12px 35px rgba(27, 31, 36, 0.08),
-    0 2px 8px rgba(27, 31, 36, 0.04);
+    0 12px 35px rgba(60, 45, 10, 0.1),
+    0 2px 8px rgba(60, 45, 10, 0.05);
 }
 
 .prize-placeholder {
@@ -164,7 +184,7 @@ button:focus-visible {
 
 .eyebrow {
   margin: 0 0 5px;
-  color: #8a9098;
+  color: #9a8450;
   font-size: 11px;
   font-weight: 800;
   letter-spacing: 0.08em;
@@ -173,7 +193,7 @@ button:focus-visible {
 
 .draw-info h2 {
   margin: 0;
-  color: #17191c;
+  color: #10261b;
   font-size: 20px;
   line-height: 1.25;
 }
@@ -189,9 +209,9 @@ button:focus-visible {
 
 .stats > div {
   padding: 12px;
-  border: 1px solid #eceef1;
+  border: 1px solid #eadfbd;
   border-radius: 13px;
-  background: #f8f9fa;
+  background: #faf6ea;
 }
 
 .stats span {
@@ -229,7 +249,7 @@ button:focus-visible {
   height: 7px;
   overflow: hidden;
   border-radius: 999px;
-  background: #e7e9ec;
+  background: #e8e0c8;
 }
 
 .progress-value {
@@ -246,11 +266,11 @@ button:focus-visible {
   min-height: 50px;
   border: 0;
   border-radius: 14px;
-  color: #ffffff;
+  color: #10261b;
   background: linear-gradient(
     135deg,
-    #d6a63b,
-    #b98220
+    #e8be58,
+    #c8942e
   );
   box-shadow: 0 8px 20px rgba(185, 130, 32, 0.2);
   font-size: 15px;
@@ -288,10 +308,10 @@ button:focus-visible {
   flex-direction: column;
   gap: 6px;
   padding: 8px 4px;
-  border: 1px solid #e3e5e8;
+  border: 1px solid rgba(200, 148, 46, 0.3);
   border-radius: 15px;
   color: #373b41;
-  background: #ffffff;
+  background: #fffdf7;
   box-shadow: 0 4px 12px rgba(25, 28, 32, 0.04);
   cursor: pointer;
 }
