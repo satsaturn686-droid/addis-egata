@@ -51,26 +51,6 @@ export default function ProfilePanel({
     }));
   }, [myEntries, draws]);
 
-  const openSupport = () => {
-    const supportUrl = "https://t.me/ADDIS_draw_help";
-
-    const telegram = (
-      window as Window & {
-        Telegram?: {
-          WebApp?: {
-            openTelegramLink?: (url: string) => void;
-          };
-        };
-      }
-    ).Telegram?.WebApp;
-
-    if (telegram?.openTelegramLink) {
-      telegram.openTelegramLink(supportUrl);
-    } else {
-      window.open(supportUrl, "_blank", "noopener,noreferrer");
-    }
-  };
-
   return (
     <div
       role="dialog"
@@ -177,28 +157,6 @@ export default function ProfilePanel({
         <div style={{ marginTop: 20 }}>
           <ReferralPanel />
         </div>
-
-        <button
-          type="button"
-          onClick={openSupport}
-          style={{
-            display: "block",
-            width: "100%",
-            boxSizing: "border-box",
-            marginTop: 16,
-            padding: 13,
-            border: "none",
-            borderRadius: 12,
-            background: "#229ED9",
-            color: "#fff",
-            textAlign: "center",
-            fontWeight: 700,
-            fontSize: 16,
-            cursor: "pointer",
-          }}
-        >
-          💬 ጥያቄና ቅሬታ
-        </button>
 
         <button
           type="button"
