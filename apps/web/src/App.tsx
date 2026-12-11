@@ -1281,8 +1281,8 @@ if (needsLogin) {
             style={{
               padding: "12px",
               borderRadius: "12px",
-              background: "rgba(255,255,255,0.04)",
-              border: "1px solid rgba(255,255,255,0.10)",
+              background: "#fffdf7",
+              border: "1px solid rgba(200,148,46,0.35)",
               textAlign: "center",
             }}
           >
@@ -1311,8 +1311,8 @@ if (needsLogin) {
             style={{
               padding: "12px",
               borderRadius: "12px",
-              background: "rgba(255,255,255,0.04)",
-              border: "1px solid rgba(255,255,255,0.10)",
+              background: "#fffdf7",
+              border: "1px solid rgba(200,148,46,0.35)",
               textAlign: "center",
             }}
           >
@@ -1340,8 +1340,8 @@ if (needsLogin) {
             style={{
               padding: "12px",
               borderRadius: "12px",
-              background: "rgba(255,255,255,0.04)",
-              border: "1px solid rgba(255,255,255,0.10)",
+              background: "#fffdf7",
+              border: "1px solid rgba(200,148,46,0.35)",
               textAlign: "center",
             }}
           >
@@ -1385,7 +1385,8 @@ if (needsLogin) {
               myEntryByNumber.get(number);
 
             const isSelected =
-              selectedEntry?.id === entry?.id;
+              entry !== undefined &&
+              selectedEntry?.id === entry.id;
 
             const isReserving =
               reservingNumber === number;
@@ -1394,10 +1395,10 @@ if (needsLogin) {
               occupiedNumbers.has(number) && !entry;
 
             let background =
-              "rgba(255,255,255,0.04)";
+              "#fffdf7";
 
             let border =
-              "1px solid rgba(255,255,255,0.10)";
+              "1px solid rgba(200,148,46,0.35)";
 
             if (entry?.status === "paid") {
               background =
@@ -1421,7 +1422,7 @@ if (needsLogin) {
             }
 
             if (isSelected) {
-              border = "2px solid currentColor";
+              border = "2px solid #c8942e";
             }
 
             return (
@@ -1744,9 +1745,9 @@ if (needsLogin) {
                     padding: "8px 12px",
                     borderRadius: "10px",
                     border:
-                      "1px solid rgba(255,255,255,0.12)",
+                      "1px solid rgba(200,148,46,0.35)",
                     background:
-                      "rgba(255,255,255,0.04)",
+                      "#fffdf7",
                     fontWeight: 700,
                   }}
                 >
@@ -1768,9 +1769,9 @@ if (needsLogin) {
               padding: "9px 12px",
               borderRadius: "10px",
               border:
-                "1px solid rgba(255,255,255,0.10)",
+                "1px solid rgba(200,148,46,0.35)",
               background:
-                "rgba(255,255,255,0.04)",
+                "#fffdf7",
             }}
           >
             {loadingEntries
