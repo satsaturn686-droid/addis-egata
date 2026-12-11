@@ -279,6 +279,11 @@ export default function UserWalletButton() {
       return;
     }
 
+    if (senderName.trim().length < 2) {
+      setError("ክፍያውን የላኩበትን ስም (በTelebirr እንደሚታየው) ያስገቡ።");
+      return;
+    }
+
     setDepositing(true);
     setError(null);
     setMessage(null);
@@ -671,10 +676,11 @@ export default function UserWalletButton() {
 
                 <input
                   type="text"
+                  required
                   maxLength={200}
                   value={senderName}
                   onChange={(event) => setSenderName(event.target.value)}
-                  placeholder="የላኪው ስም (አማራጭ)"
+                  placeholder="ክፍያውን የላከው ሰው ስም (በTelebirr እንደሚታየው)"
                   style={fieldStyle}
                 />
 
