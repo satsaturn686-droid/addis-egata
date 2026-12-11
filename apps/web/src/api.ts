@@ -644,6 +644,26 @@ export async function getWinnerClaimLink(
   );
 }
 
+export async function getMyWinnerIds(
+  drawId: string,
+  signal?: AbortSignal,
+): Promise<string[]> {
+  if (!drawId.trim()) {
+    return [];
+  }
+
+  const payload = await request<{
+    winnerIds?: string[];
+  }>(
+    `/winner-payouts/my-winner-ids/${encodeURIComponent(drawId)}`,
+    { signal },
+  );
+
+  return Array.isArray(payload.winnerIds)
+    ? payload.winnerIds
+    : [];
+}
+
 export type ReferralSummary = {
   referralCode: string;
   summary: {
