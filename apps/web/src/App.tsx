@@ -129,6 +129,41 @@ function getFriendlyPaymentError(error: unknown): string {
   return message || "ክፍያውን ማስገባት አልተቻለም።";
 }
 
+function SlowLoadHint() {
+  const [slow, setSlow] = useState(false);
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      setSlow(true);
+    }, 6000);
+
+    return () => window.clearTimeout(timer);
+  }, []);
+
+  if (!slow) {
+    return null;
+  }
+
+  return (
+    <p
+      role="status"
+      style={{
+        margin: "12px 0 0",
+        padding: "12px",
+        borderRadius: "12px",
+        background: "rgba(232, 190, 88, 0.16)",
+        border: "1px solid rgba(200, 148, 46, 0.4)",
+        color: "#10261b",
+        fontSize: "14px",
+        fontWeight: 700,
+      }}
+    >
+      ⏳ እባክህ እስከ 30 ሰከንድ ጠብቅ፣ እየተጫነ ነው።
+      አገልግሎቱ ከእንቅልፍ እየነቃ ነው፤ ከዚያ በኋላ ፈጣን ይሆናል።
+    </p>
+  );
+}
+
 function App() {
   
 const [user, setUser] =
@@ -796,6 +831,7 @@ async function handleAppAuth(
           <div className="draw-info">
             <p className="eyebrow">ADDIS ዕጣ</p>
             <h2>እባክዎ ትንሽ ይጠብቁ</h2>
+            <SlowLoadHint />
           </div>
         </section>
       </main>
