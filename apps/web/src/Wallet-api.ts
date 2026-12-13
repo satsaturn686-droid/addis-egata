@@ -1,5 +1,5 @@
 
-import { type ApiError } from "./api";
+import { type ApiError, type Entry } from "./api";
 
 const API_BASE_URL =
   (import.meta.env.VITE_API_URL as string | undefined)?.replace(
@@ -214,6 +214,26 @@ export async function createWalletWithdrawal(
         amount,
         telebirrNumber,
       },
+    },
+  );
+}
+
+export type ReserveAndPurchaseResponse = {
+  result: {
+    entry: Entry;
+    balance: number;
+  };
+};
+
+export async function reserveAndPurchaseNumber(
+  drawId: string,
+  number: number,
+): Promise<ReserveAndPurchaseResponse> {
+  return request<ReserveAndPurchaseResponse>(
+    "/payments/wallet/reserve-and-purchase",
+    {
+      method: "POST",
+      body: { drawId, number },
     },
   );
 }
