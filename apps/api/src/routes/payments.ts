@@ -26,6 +26,9 @@ import {
 import {
   getMyWalletHistory,
 } from "../services/wallet-history.js";
+import {
+  reserveAndPurchaseWithWallet,
+} from "../services/entry-wallet-purchase.js";
 const router = Router();
 
 router.get(
@@ -458,6 +461,98 @@ router.post(
           "WALLET_PURCHASE_FAILED",
         message:
           "The number could not be purchased with the wallet.",
+      });
+    }
+  },
+);
+
+router.post(
+  "/wallet/reserve-and-purchase",
+  requireTelegramAuth,
+  async (req, res) => {
+    try {
+      if (!req.user) {
+        res.status(401).json({
+          error: "AUTHENTICATION_REQUIRED",
+          message: "Authentication is required.",
+        });
+        return;
+      }
+
+      const drawId =
+        typeof req.body?.drawId === "string"
+          ? req.body.drawId.trim()
+          : "";
+
+      const number = Number(req.body?.number);
+
+      if (!drawId) {
+        res.status(400).json({
+          error: "INVALID_DRAW_ID",
+          message: "ዕጣው አልተገኘም።",
+        });
+        return;
+      }
+
+      if (!Number.isInteger(number) || number < 1) {
+        res.status(400).json({
+          error: "INVALID_NUMBER",
+          message: "ትክክለኛ ቁጥር አይደለም።",
+        });
+        return;
+      }
+
+      const result =
+        await reserveAndPurchaseWithWallet(
+          drawId,
+          req.user.id,
+          number,
+        );
+
+      res.status(200).json({ result });
+    } catch (error) {
+      const code =
+        error instanceof Error
+          ? error.message
+          : "WALLET_PURCHASE_FAILED";
+
+      const clientMessages: Record<string, string> = {
+        DRAW_NOT_FOUND: "ዕጣው አልተገኘም።",
+        NUMBER_OUT_OF_RANGE: "ይህ ቁጥር በዕጣው ውስጥ የለም።",
+        DRAW_NOT_OPEN: "ይህ ዕጣ አሁን ለመግዛት ክፍት አይደለም።",
+        DRAW_NOT_STARTED: "ይህ ዕጣ ገና አልጀመረም።",
+        NUMBER_UNAVAILABLE:
+          "ይህ ቁጥር በሌላ ተሳታፊ ተይዟል፤ ሌላ ቁጥር ይምረጡ።",
+        INVALID_DRAW_ID: "ዕጣው አልተገኘም።",
+        INVALID_NUMBER: "ትክክለኛ ቁጥር አይደለም።",
+        INVALID_USER_ID: "ተጠቃሚው አልታወቀም።",
+        ENTRY_NOT_PAYABLE: "ይህ ቁጥር ሊከፈል አይችልም።",
+        DRAW_NOT_PAYABLE: "ይህ ዕጣ አሁን ለመግዛት ክፍት አይደለም።",
+        RESERVATION_EXPIRED: "የቁጥሩ የመያዣ ጊዜ አልፏል፤ እንደገና ይሞክሩ።",
+        INVALID_ENTRY_FEE: "የዕጣው ዋጋ ትክክል አይደለም።",
+        INSUFFICIENT_WALLET_BALANCE:
+          "በWallet ላይ በቂ ገንዘብ የለም፤ መጀመሪያ Wallet ይሙሉ።",
+      };
+
+      const friendly = clientMessages[code];
+
+      if (friendly) {
+        res.status(400).json({
+          error: code,
+          message: friendly,
+        });
+        return;
+      }
+
+      console.error(
+        "Wallet reserve-and-purchase error:",
+        error,
+      );
+
+      res.status(500).json({
+        error: "WALLET_PURCHASE_FAILED",
+        message:
+          "ቁጥሩን መግዛት አልተቻለም፤ ገንዘብዎ አልተቆረጠም። እንደገና ይሞክሩ።",
       });
     }
   },
