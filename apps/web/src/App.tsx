@@ -28,6 +28,10 @@ import ReferralPanel from "./components/ReferralPanel";
 import HelpGuide from "./HelpGuide";
 import UserWalletButton from "./UserWalletButton";
 import WalletPanel from "./WalletPanel";
+import {
+  getWallet,
+  reserveAndPurchaseNumber,
+} from "./Wallet-api";
 import ProfilePanel from "./ProfilePanel";
 type TelegramWebApp = {
   ready: () => void;
@@ -145,6 +149,17 @@ const [drawPrizes, setDrawPrizes] = useState<DrawPrize[]>([]);
 
   const [paymentSubmitting, setPaymentSubmitting] =
     useState(false);
+
+  const [confirmPurchase, setConfirmPurchase] =
+    useState<{ number: number; balance: number } | null>(
+      null,
+    );
+
+  const [confirmPurchasing, setConfirmPurchasing] =
+    useState(false);
+
+  const [buyNotice, setBuyNotice] =
+    useState<string | null>(null);
 
   const [error, setError] = useState<string | null>(null);
   const [reservationError, setReservationError] =
@@ -512,6 +527,31 @@ const numberBoardSummary = useMemo(() => {
     setReservationError(null);
     setPaymentError(null);
     setPaymentSuccess(false);
+    setBuyNotice(null);
+
+    /*
+     * If the wallet already holds enough money, ask the
+     * player to confirm and pay directly from the wallet.
+     * Otherwise (or if the wallet cannot be read) keep the
+     * existing flow: reserve the number for 30 minutes.
+     */
+    try {
+      const walletResponse = await getWallet();
+
+      if (
+        walletResponse.wallet.balance >=
+        activeDraw.entryFee
+      ) {
+        setConfirmPurchase({
+          number,
+          balance: walletResponse.wallet.balance,
+        });
+        setReservingNumber(null);
+        return;
+      }
+    } catch {
+      /* fall back to the normal reservation flow */
+    }
 
     try {
       const response = await reserveNumber(
@@ -535,6 +575,56 @@ const numberBoardSummary = useMemo(() => {
       );
     } finally {
       setReservingNumber(null);
+    }
+  }
+
+  async function handleConfirmPurchase() {
+    if (!activeDraw || !confirmPurchase) {
+      return;
+    }
+
+    const { number } = confirmPurchase;
+
+    setConfirmPurchasing(true);
+    setReservationError(null);
+
+    try {
+      const response = await reserveAndPurchaseNumber(
+        activeDraw.id,
+        number,
+      );
+
+      const paidEntry = response.result.entry;
+
+      setEntries((current) => [
+        ...current.filter(
+          (entry) => entry.id !== paidEntry.id,
+        ),
+        paidEntry,
+      ]);
+
+      selectEntry(paidEntry);
+
+      setBuyNotice(
+        `✓ ቁጥር ${formatDrawNumber(
+          number,
+          activeDraw.totalNumbers,
+        )} ተገዝቷል። በWallet የቀረ፦ ${formatMoney(
+          response.result.balance,
+        )}`,
+      );
+
+      setConfirmPurchase(null);
+    } catch (purchaseError) {
+      setConfirmPurchase(null);
+      setReservationError(
+        purchaseError instanceof Error
+          ? purchaseError.message
+          : "ቁጥሩን መግዛት አልተቻለም።",
+      );
+      void refreshEntries();
+    } finally {
+      setConfirmPurchasing(false);
     }
   }
 
@@ -1242,12 +1332,144 @@ if (needsLogin) {
           <h2>ቁጥርህን ምረጥ</h2>
 
           <p className="hero-description">
-            ቁጥር ከመረጥክ በኋላ ለ30 ደቂቃ
-            ይያዛል። በዚህ ጊዜ ውስጥ
-            የTelebirr ክፍያህን ማስገባት
-            አለብህ።
+            Wallet ላይ በቂ ብር ካለ ቁጥሩን ስትነካ
+            ካረጋገጥክ በኋላ በቀጥታ ከWallet
+            ይከፈላል። Wallet በቂ ካልሆነ ቁጥሩ ለ30
+            ደቂቃ ይያዛል፤ በዚህ ጊዜ ውስጥ ክፍያህን
+            ማስገባት አለብህ።
           </p>
         </div>
+
+        {buyNotice && (
+          <div
+            role="status"
+            style={{
+              marginTop: "12px",
+              padding: "12px",
+              borderRadius: "12px",
+              background: "rgba(31, 143, 95, 0.12)",
+              border: "1px solid rgba(31, 143, 95, 0.35)",
+              color: "#1f6f4a",
+              fontSize: "14px",
+              fontWeight: 700,
+            }}
+          >
+            {buyNotice}
+          </div>
+        )}
+
+        {confirmPurchase && activeDraw && (
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label="ግዢ ማረጋገጫ"
+            style={{
+              position: "fixed",
+              inset: 0,
+              zIndex: 1100,
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              padding: "16px",
+              background: "rgba(0, 0, 0, 0.6)",
+            }}
+          >
+            <div
+              style={{
+                width: "100%",
+                maxWidth: "380px",
+                padding: "20px",
+                borderRadius: "18px",
+                background: "#fffdf7",
+                border: "1px solid rgba(200, 148, 46, 0.45)",
+                color: "#10261b",
+              }}
+            >
+              <h3 style={{ margin: "0 0 10px" }}>
+                ቁጥር{" "}
+                {formatDrawNumber(
+                  confirmPurchase.number,
+                  activeDraw.totalNumbers,
+                )}{" "}
+                ልግዛ?
+              </h3>
+
+              <p style={{ margin: "0 0 6px" }}>
+                {formatMoney(activeDraw.entryFee)} ከWallet
+                ይቀነሳል።
+              </p>
+
+              <p
+                style={{
+                  margin: "0 0 14px",
+                  fontWeight: 700,
+                }}
+              >
+                Wallet፦{" "}
+                {formatMoney(confirmPurchase.balance)} →{" "}
+                {formatMoney(
+                  confirmPurchase.balance -
+                    activeDraw.entryFee,
+                )}
+              </p>
+
+              <p
+                style={{
+                  margin: "0 0 14px",
+                  fontSize: "12px",
+                  opacity: 0.8,
+                }}
+              >
+                ከተገዛ በኋላ ገንዘቡ አይመለስም።
+              </p>
+
+              <div
+                style={{
+                  display: "grid",
+                  gridTemplateColumns: "1fr 1fr",
+                  gap: "10px",
+                }}
+              >
+                <button
+                  type="button"
+                  disabled={confirmPurchasing}
+                  onClick={() => setConfirmPurchase(null)}
+                  style={{
+                    padding: "12px",
+                    borderRadius: "12px",
+                    border:
+                      "1px solid rgba(200, 148, 46, 0.45)",
+                    background: "#fffdf7",
+                    color: "#10261b",
+                    fontWeight: 700,
+                    cursor: "pointer",
+                  }}
+                >
+                  ተው
+                </button>
+
+                <button
+                  type="button"
+                  disabled={confirmPurchasing}
+                  onClick={() =>
+                    void handleConfirmPurchase()
+                  }
+                  className="primary-button"
+                  style={{
+                    padding: "12px",
+                    borderRadius: "12px",
+                    fontWeight: 800,
+                    cursor: "pointer",
+                  }}
+                >
+                  {confirmPurchasing
+                    ? "በመክፈል ላይ..."
+                    : "አዎ ክፈል"}
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
 
         {reservationError && (
           <div
