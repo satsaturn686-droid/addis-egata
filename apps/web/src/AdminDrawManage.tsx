@@ -2570,7 +2570,9 @@ export default function AdminDrawManage() {
                 ? "🥉 3ኛ ደረጃ"
                 : `${prize.rank}ኛ ደረጃ`}
           {" — "}
-          {formatMoney(prize.amount)}
+          {draw.prizeType === "physical" && prize.label
+            ? prize.label
+            : formatMoney(prize.amount)}
         </p>
       ))}
   </div>
