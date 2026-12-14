@@ -1315,7 +1315,9 @@ if (needsLogin) {
                 ? "🥉 3ኛ ደረጃ"
                 : `${prize.rank}ኛ ደረጃ`}
           {" — "}
-          {formatMoney(prize.amount)}
+          {activeDraw.prizeType === "physical" && prize.label
+            ? prize.label
+            : formatMoney(prize.amount)}
         </strong>
       </div>
     ))}
