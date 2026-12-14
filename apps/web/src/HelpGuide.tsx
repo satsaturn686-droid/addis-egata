@@ -4,54 +4,65 @@ import { useState } from "react";
 const sections = [
   {
     icon: "💰",
-    title: "1. በዕጣ ለመሳተፍ Wallet መሙላት",
+    title: "1. Wallet መሙላት (Deposit)",
     content: [
-      "በዕጣ ለመሳተፍ በWallet ውስጥ ከዕጣው የመግቢያ ክፍያ ጋር እኩል ወይም ከዚያ በላይ ቀሪ ሂሳብ ሊኖርዎት ይገባል።",
-      "Wallet ይክፈቱ፣ Deposit ይምረጡ፣ የሚፈልጉትን መጠንና የTelebirr ግብይት ማረጋገጫ ቁጥር ያስገቡ።",
-      "Deposit ጥያቄዎ በአስተዳዳሪ እስኪረጋገጥ ድረስ ገንዘቡ በWallet ሂሳብዎ ላይ ላይጨመር ይችላል። ከተረጋገጠ በኋላ ቀሪ ሂሳብዎን ይፈትሹ።",
-    ],
-  },
-  {
-    icon: "🔄",
-    title: "2. Deposit / Withdraw እንዴት ይደረጋል?",
-    content: [
-      "Deposit — Wallet ይክፈቱ፣ Deposit ይምረጡ፣ የሚገባውን የገንዘብ መጠን፣ Transaction Reference እና ካስፈለገ የላኪውን ስም ያስገቡ። ገንዘቡን ከላኩ በኋላ የጥያቄውን ሁኔታ ይከታተሉ።",
-      "Withdraw — Wallet ይክፈቱ፣ Withdraw ይምረጡ፣ የሚያወጡትን መጠንና የሚቀበሉበትን Telebirr ቁጥር ያስገቡ። ጥያቄው ከተላከ በኋላ የማስኬጃ ሁኔታውን ይመልከቱ።",
-      "የDeposit ወይም Withdraw ጥያቄ መላክ ገንዘቡ ተረጋግጧል ወይም ተልኳል ማለት አይደለም።",
-      "የግብይት ማስረጃዎን ይያዙ። ገንዘቡ በተገቢው ጊዜ ካልታየ ተመሳሳይ ክፍያን ደጋግመው ከመላክ ይልቅ ድጋፍ ይጠይቁ።",
+      "በዕጣ ለመሳተፍ በWallet ውስጥ ከአንድ ቁጥር ዋጋ ጋር እኩል ወይም ከዚያ በላይ ቀሪ ሂሳብ ሊኖርዎት ይገባል።",
+      "Wallet ይክፈቱ፣ Deposit ይምረጡ፣ ገንዘቡን በTelebirr ወደተሰጠው ቁጥር ይላኩ። ከዚያ የገንዘቡን መጠን፣ የTelebirr የግብይት ቁጥር (Transaction Reference) እና የላኪውን ስም ያስገቡ። ሦስቱም ያስፈልጋሉ።",
+      "ጥያቄዎ በአስተዳዳሪ እስኪረጋገጥ ገንዘቡ በWallet ላይ አይጨመርም። ማረጋገጫው በሥራ ሰዓት ውስጥ ይደረጋል፤ ከተረጋገጠ በኋላ ቀሪ ሂሳብዎ ይጨምራል።",
+      "ጥያቄ ላክን ማለት ገንዘቡ ተረጋግጧል ማለት አይደለም። የግብይት ማስረጃዎን ይያዙ፤ ገንዘቡ በተገቢው ጊዜ ካልታየ ተመሳሳይ ክፍያ ደጋግመው ከመላክ ይልቅ ድጋፍ ይጠይቁ።",
     ],
   },
   {
     icon: "🔢",
-    title: "3. ስለ ዕጣ ቁጥር አያያዝ",
+    title: "2. ቁጥር መምረጥና መግዛት",
     content: [
-      "መጀመሪያ መሳተፍ የሚፈልጉትን ዕጣ ይምረጡ። የቁጥር ዝርዝሩ የሚታየው ዕጣውን ከመረጡ በኋላ ነው።",
-      "ነፃ የሆነ ቁጥር ብቻ ይምረጡ። በሌላ ተሳታፊ የተያዘ ወይም የተከፈለበት ቁጥር ሊመረጥ አይችልም።",
-      "ቁጥር ሲይዙ በApp ውስጥ የሚታየውን የReservation ጊዜ ያስተውሉ። የመያዣ ጊዜው ካለፈ ቁጥሩን እንደገና መምረጥ ሊያስፈልግ ይችላል።",
-      "ቁጥር መያዝ ብቻውን ክፍያው ተጠናቋል ማለት አይደለም። በApp ውስጥ የክፍያ ሁኔታውን ያረጋግጡ።",
+      "መጀመሪያ መሳተፍ የሚፈልጉትን ዕጣ ይምረጡ፤ ከዚያ ነፃ የሆነ ቁጥር ይንኩ። በሌላ ተሳታፊ የተያዘ ወይም የተገዛ ቁጥር ሊመረጥ አይችልም።",
+      "በWallet ላይ በቂ ገንዘብ ካለ ቁጥር ሲነኩ የማረጋገጫ መስኮት ይወጣል፦ የቁጥሩ ዋጋ ከWallet እንደሚቀነስ ያሳያል። \"አዎ ክፈል\" ሲነኩ ቁጥሩ ወዲያው ይገዛል፤ \"ተው\" ካሉ ምንም አይቆረጥም።",
+      "ቁጥሩ አንዴ ከተገዛ በኋላ ክፍያው አይመለስም። ከማረጋገጥዎ በፊት ቁጥሩንና ዋጋውን በደንብ ይመልከቱ።",
+      "Wallet በቂ ካልሆነ ቁጥሩ ለ30 ደቂቃ ብቻ ይያዛል። በዚህ ጊዜ ውስጥ Wallet ሞልተው ክፍያውን ያጠናቅቁ፤ ጊዜው ካለፈ ቁጥሩ እንደገና ነፃ ይሆናል።",
+      "አንድ ሰው በአንድ ዕጣ ከአንድ በላይ ቁጥር መግዛት ይችላል። ብዙ ቁጥር ሲይዙ የማሸነፍ ዕድልዎ ይጨምራል፤ ዋስትና ግን የለም።",
+    ],
+  },
+  {
+    icon: "🎱",
+    title: "3. ዕጣው እንዴት ይወጣል?",
+    content: [
+      "የዕጣውን ስም፣ ሽልማት፣ የአንድ ቁጥር ዋጋ፣ ጠቅላላ የቁጥር ብዛትና የአሸናፊዎች ብዛት በዕጣው ገጽ ላይ ይታያል።",
+      "ሁሉም ቁጥሮች ሲሸጡ ዕጣው ይወጣል። ዕጣው በሚወጣበት ጊዜ App ውስጥ በቀጥታ ማየት ይችላሉ፤ እያንዳንዱ የሚወጣ ቁጥርና ስንተኛ ዕጣ እንደሆነ ይታያል።",
+      "ዕጣው ከወጣ በኋላ የውጤት (Public Results) ክፍል ውስጥ አሸናፊ ቁጥሮችና ሽልማቶች ይታያሉ።",
+      "ዕጣው ሳይሞላ ሲቀር የሚወጣበት ቀን አይታወቅም፤ ዕጣው ክፍት እስከሆነ ድረስ ቁጥሮች መገዛት ይቀጥላሉ።",
     ],
   },
   {
     icon: "🏆",
-    title: "4. የዕጣ አወጣጥና ውጤት ማወቅ",
+    title: "4. ሽልማት መቀበል",
     content: [
-      "የዕጣውን ስም፣ ሽልማት፣ የመግቢያ ክፍያና የተሳትፎ ሁኔታ በApp ውስጥ ይመልከቱ።",
-      "የክፍያ ሁኔታዎ ተረጋግጦ መሆኑን ያረጋግጡ። ለጊዜው የተያዘ ቁጥር እና በትክክል የተከፈለ ቁጥር የተለያዩ ናቸው።",
-      "ዕጣው ከተወጣ በኋላ Public Results / የውጤት ክፍል ውስጥ የታተመውን ውጤት ይመልከቱ።",
-      "አሸናፊ ከሆኑ በApp ውስጥ የሚታየውን የሽልማት መቀበያ መመሪያ ይከተሉ። የገንዘብና የአካላዊ ሽልማት አሰጣጥ ሂደት ሊለያይ ይችላል።",
-      "ውጤትዎን በApp ውስጥ ካለው ይፋዊ የውጤት ክፍል ያረጋግጡ። ያልታወቁ ሰዎች በመልዕክት የሚጠይቁትን ተጨማሪ ክፍያ በጥንቃቄ ይመልከቱ።",
+      "በዕጣው ላይ እያንዳንዱ ደረጃ (1ኛ፣ 2ኛ…) ምን እንደሚሸልም ይታያል። ሽልማቱ ገንዘብ ወይም ዕቃ ሊሆን ይችላል።",
+      "የገንዘብ ሽልማት ካሸነፉ መጠኑ በራሱ ወደ Wallet ይገባል፤ ምንም ማመልከት አያስፈልግም። ከዚያ Withdraw በማድረግ ወደ Telebirr ማውጣት ይችላሉ።",
+      "የዕቃ ሽልማት ካሸነፉ በTelegram መልዕክት ይደርስዎታል። በApp ውስጥ የተጠየቀውን የመቀበያ ስምና ስልክ ቁጥር ያስገቡ (ለምሳሌ፦ ሙሉ ስም ስልክ ቁጥር)፤ ከዚያ አስተዳዳሪው ያነጋግርዎታል።",
+      "አንዳንድ ደረጃዎች እንደ \"ተመላሽ ብር\" ያለ ሽልማት ሊኖራቸው ይችላል፤ እንዲህ ያለው በአስተዳዳሪ በTelebirr ይላካል።",
+      "ውጤትዎን በApp ውስጥ ካለው ይፋዊ ክፍል ብቻ ያረጋግጡ። ሽልማት ለመቀበል ተጨማሪ ክፍያ የሚጠይቁ ሰዎችን አትመኑ።",
+    ],
+  },
+  {
+    icon: "🔄",
+    title: "5. ገንዘብ ማውጣት (Withdraw)",
+    content: [
+      "Wallet ይክፈቱ፣ Withdraw ይምረጡ፣ የሚያወጡትን መጠንና የሚቀበሉበትን Telebirr ቁጥር ያስገቡ።",
+      "ጥያቄው ከተላከ በኋላ በአስተዳዳሪ ተረጋግጦ ይላካል። የጥያቄውን ሁኔታ በWallet ታሪክ ውስጥ ይከታተሉ።",
+      "ከWallet የተገዛ ቁጥር ዋጋ አይመለስም፤ የሚወጣው በWallet ላይ የቀረው ቀሪ ሂሳብ ብቻ ነው።",
     ],
   },
   {
     icon: "🛡️",
-    title: "5. የተሳታፊ መብትና ግዴታ",
+    title: "6. የተሳታፊ መብትና ግዴታ",
     content: [
       "መብት፦ ስለ ዕጣው ዋጋ፣ ሽልማት፣ ደንብ፣ የWallet ቀሪ ሂሳብና የውጤት መረጃ ማግኘት።",
-      "መብት፦ የክፍያ፣ የቁጥር ወይም የሽልማት ችግር ሲኖር ማብራሪያና ድጋፍ መጠየቅ።",
+      "መብት፦ የክፍያ፣ የቁጥር ወይም የሽልማት ችግር ሲኖር ድጋፍ መጠየቅ።",
       "ግዴታ፦ ትክክለኛ መረጃ መስጠት፣ የክፍያ ማስረጃን አለመቀየርና የሌላ ሰውን መለያ ያለፈቃድ አለመጠቀም።",
-      "ግዴታ፦ የመለያዎን መግቢያ መረጃ በደህና መጠበቅና የWallet መረጃን ከማያምኑት ሰዎች ጋር አለማጋራት።",
-      "ቅሬታ ሲኖር የግብይት ማስረጃ፣ ቀንና የጥያቄውን ሁኔታ ይያዙ፤ በተፈቀደው የድጋፍ መንገድ ያሳውቁ።",
-      "የተሳትፎ ብቁነት፣ የገንዘብ ተመላሽና ሌሎች ልዩ ደንቦች በዕጣው ላይ በይፋ በተገለጹት ሁኔታዎችና በሚመለከተው ሕግ መሠረት ይተገበራሉ።",
+      "ግዴታ፦ የመለያዎን መረጃ መጠበቅና Wallet መረጃን ከማያምኑት ሰው ጋር አለማጋራት።",
+      "ዕጣ የዕድል ጨዋታ ነው፤ ማሸነፍ ዋስትና የለውም። ማጣት የሚችሉትን ገንዘብ ብቻ ይጠቀሙ።",
+      "ችግር ሲያጋጥምዎ የግብይት ማስረጃ፣ ቀንና የጥያቄውን ሁኔታ ይያዙ፤ ከታች በቀኝ በኩል ባለው \"💬 ድጋፍ\" ቁልፍ ያሳውቁ።",
     ],
   },
 ];
@@ -83,15 +94,15 @@ export default function HelpGuide() {
           flexDirection: "column",
           gap: 6,
           padding: 8,
-          border: "1px solid #e3e5e8",
+          border: "1px solid rgba(200, 148, 46, 0.45)",
           borderRadius: 15,
-          color: "#373b41",
-          background: "#fff",
+          color: "#10261b",
+          background: "#fffdf7",
           cursor: "pointer",
         }}
       >
         <span aria-hidden="true" style={{ fontSize: 20 }}>📘</span>
-        <small style={{ color: "#777e87", fontSize: 10 }}>
+        <small style={{ color: "#6b5a2a", fontSize: 10 }}>
           መመሪያና ህጎች
         </small>
       </button>
@@ -124,8 +135,8 @@ export default function HelpGuide() {
               maxHeight: "92dvh",
               overflowY: "auto",
               borderRadius: 20,
-              background: "#fff",
-              color: "#172235",
+              background: "#fffdf7",
+              color: "#10261b",
             }}
           >
             <header
@@ -138,12 +149,13 @@ export default function HelpGuide() {
                 justifyContent: "space-between",
                 gap: 12,
                 padding: 18,
-                color: "#fff",
-                background: "#103b68",
+                color: "#f7f0dc",
+                background: "linear-gradient(135deg, #0c281c, #14402d)",
+                borderBottom: "2px solid #e8be58",
               }}
             >
               <div>
-                <p style={{ margin: "0 0 5px", fontSize: 11 }}>
+                <p style={{ margin: "0 0 5px", fontSize: 11, color: "#e8be58", fontWeight: 800 }}>
                   ADDIS ዕጣ
                 </p>
                 <h2
@@ -160,9 +172,9 @@ export default function HelpGuide() {
                 style={{
                   width: 40,
                   height: 40,
-                  border: "1px solid #7890aa",
+                  border: "1px solid rgba(232, 190, 88, 0.7)",
                   borderRadius: 10,
-                  color: "#fff",
+                  color: "#e8be58",
                   background: "transparent",
                   fontSize: 24,
                 }}
@@ -176,10 +188,10 @@ export default function HelpGuide() {
                 style={{
                   marginBottom: 14,
                   padding: 13,
-                  border: "1px solid #cfe3f7",
+                  border: "1px solid rgba(200, 148, 46, 0.45)",
                   borderRadius: 12,
-                  background: "#edf6ff",
-                  color: "#16416c",
+                  background: "#faf3dc",
+                  color: "#10261b",
                   fontSize: 13,
                   lineHeight: 1.8,
                 }}
@@ -197,7 +209,7 @@ export default function HelpGuide() {
                     style={{
                       marginBottom: 10,
                       overflow: "hidden",
-                      border: "1px solid #e1e7ef",
+                      border: "1px solid rgba(200, 148, 46, 0.35)",
                       borderRadius: 14,
                     }}
                   >
@@ -212,8 +224,8 @@ export default function HelpGuide() {
                         gap: 10,
                         padding: 14,
                         border: 0,
-                        color: "#153b64",
-                        background: isExpanded ? "#f0f6fc" : "#fff",
+                        color: "#10261b",
+                        background: isExpanded ? "#f6efd8" : "#fffdf7",
                         textAlign: "left",
                         cursor: "pointer",
                       }}
@@ -238,7 +250,7 @@ export default function HelpGuide() {
                             key={paragraphIndex}
                             style={{
                               margin: 0,
-                              color: "#475467",
+                              color: "#3a4a40",
                               fontSize: 13,
                               lineHeight: 1.9,
                             }}
@@ -259,8 +271,7 @@ export default function HelpGuide() {
                   lineHeight: 1.8,
                 }}
               >
-                ማስታወሻ፦ ይህ የአጠቃቀም መመሪያ ነው።
-                ለእያንዳንዱ ዕጣ የታተሙ ይፋዊ ደንቦችንም ይመልከቱ።
+                ማስታወሻ፦ ይህ አጠቃላይ የአጠቃቀም መመሪያ ነው። ለእያንዳንዱ ዕጣ በዕጣው ገጽ ላይ የተገለጹትን ሁኔታዎች ይመልከቱ።
               </p>
 
               <button
@@ -273,8 +284,8 @@ export default function HelpGuide() {
                   padding: 12,
                   border: 0,
                   borderRadius: 12,
-                  color: "#fff",
-                  background: "#103b68",
+                  color: "#10261b",
+                  background: "linear-gradient(135deg, #e8be58, #c8942e)",
                   fontWeight: 800,
                   cursor: "pointer",
                 }}
