@@ -51,6 +51,7 @@ export interface DrawPrize {
   drawId: string;
   rank: number;
   amount: number;
+  label?: string | null;
   createdAt: string;
 }
 
