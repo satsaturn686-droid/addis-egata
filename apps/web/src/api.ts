@@ -151,6 +151,7 @@ export type DrawPrize = {
   drawId: string;
   rank: number;
   amount: number;
+  label?: string | null;
   createdAt: string;
 };
 
