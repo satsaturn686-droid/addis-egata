@@ -31,6 +31,7 @@ type DrawPrizeRow = {
   draw_id: string;
   rank: number;
   amount: string | number;
+  label: string | null;
   created_at: string;
 };
 
@@ -75,6 +76,7 @@ function mapDrawPrize(row: DrawPrizeRow): DrawPrize {
     drawId: row.draw_id,
     rank: row.rank,
     amount: Number(row.amount),
+    label: row.label ?? null,
     createdAt: row.created_at,
   };
 }
@@ -237,6 +239,7 @@ export async function getDrawPrizes(
         draw_id,
         rank,
         amount,
+        label,
         created_at
       FROM draw_prizes
       WHERE draw_id = $1
