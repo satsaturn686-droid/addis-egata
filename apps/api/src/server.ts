@@ -205,7 +205,7 @@ async function sendTelegramWelcome(
 ): Promise<void> {
   await sendTelegramMessage(
     chatId,
-    "🎟️ ADDIS ዕጣ\n\n" +
+    "🎟️ Pink UP\n\n" +
       "እድልህን ዲጂታል አድርግ።\n\n" +
       "🎯 የሚከፈቱ ዕጣዎችን ይመልከቱ\n" +
       "🎟️ ቁጥርዎን ይምረጡ\n" +
@@ -216,7 +216,7 @@ async function sendTelegramWelcome(
       inline_keyboard: [
         [
           {
-            text: "🎟️ ADDIS ዕጣ ክፈት",
+            text: "🎟️ Pink UP ክፈት",
             web_app: {
               url: MINI_APP_URL,
             },
@@ -232,15 +232,15 @@ async function sendTelegramHelp(
 ): Promise<void> {
   await sendTelegramMessage(
     chatId,
-    "🎟️ ADDIS ዕጣ\n\n" +
+    "🎟️ Pink UP\n\n" +
       "ዕጣዎችን ለማየት፣ ቁጥር ለመያዝ እና " +
       "በTelebirr ለመክፈል ከታች ያለውን " +
-      "ADDIS ዕጣ ክፈት ይጫኑ።",
+      "Pink UP ክፈት ይጫኑ።",
     {
       inline_keyboard: [
         [
           {
-            text: "🎟️ ADDIS ዕጣ ክፈት",
+            text: "🎟️ Pink UP ክፈት",
             web_app: {
               url: MINI_APP_URL,
             },
@@ -346,7 +346,7 @@ async function sendWinnerGroupNotification(
 
   await sendTelegramMessage(
     WINNER_GROUP_CHAT_ID,
-    "🏆 ADDIS ዕጣ — አዲስ የአሸናናፊ ጥያቄ\n\n" +
+    "🏆 Pink UP — አዲስ የአሸናናፊ ጥያቄ\n\n" +
       `🎟️ ዕጣ፦ ${payout.drawName}\n` +
       `🔢 ቁጥር፦ ${payout.number}\n` +
       `🎁 ሽልማት፦ ${payout.prizeAmount.toLocaleString()} ETB\n\n` +
@@ -717,7 +717,7 @@ async function configureTelegramBot(): Promise<void> {
     commands: [
       {
         command: "start",
-        description: "ADDIS ዕጣን ጀምር",
+        description: "Pink UPን ጀምር",
       },
       {
         command: "help",
@@ -729,7 +729,7 @@ async function configureTelegramBot(): Promise<void> {
   await telegramApi("setChatMenuButton", {
     menu_button: {
       type: "web_app",
-      text: "🎟️ ADDIS ዕጣ",
+      text: "🎟️ Pink UP",
       web_app: {
         url: MINI_APP_URL,
       },
@@ -1070,7 +1070,7 @@ app.post(
         const count = await getTodayTelegramStartCount();
         await sendTelegramMessage(
           chatId,
-          "📊 ADDIS ዕጣ — የዛሬ ሪፖርት\n\n" +
+          "📊 Pink UP — የዛሬ ሪፖርት\n\n" +
             `👥 ዛሬ Start ያደረጉ የተለዩ ሰዎች፦ ${count}\n\n` +
             "🕒 የሰዓት ቀጣና፦ Ethiopia (UTC+3)",
         );
@@ -1197,7 +1197,7 @@ app.get(
   "/",
   (_req, res) => {
     res.status(200).json({
-      name: "Addis ዕጣ",
+      name: "Pink UP",
       message: "API is running",
     });
   },
@@ -1426,7 +1426,7 @@ app.listen(
   "0.0.0.0",
   () => {
     console.log(
-      `Addis ዕጣ API running on port ${PORT}`,
+      `Pink UP API running on port ${PORT}`,
     );
 
     startScheduledDrawsLoop();
