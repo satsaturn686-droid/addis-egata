@@ -444,7 +444,7 @@ export default function UserWalletButton() {
               }}
             >
               <div className="draw-info">
-                <p className="eyebrow">ADDIS ዕጣ · WALLET</p>
+                <p className="eyebrow">Pink UP · WALLET</p>
                 <h2 style={{ marginBottom: 0 }}>💰 የእኔ Wallet</h2>
               </div>
 
