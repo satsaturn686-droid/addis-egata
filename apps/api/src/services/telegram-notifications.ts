@@ -68,7 +68,7 @@ async function sendTelegramMessage(
             inline_keyboard: [
               [
                 {
-                  text: "🎟️ ADDIS ዕጣ ክፈት",
+                  text: "🎟️ Pink UP ክፈት",
                   web_app: {
                     url: MINI_APP_URL,
                   },
@@ -145,7 +145,7 @@ function buildDrawNotification(
       : `🎁 ሽልማት: ${draw.prizeName}`;
 
   return (
-    "🎟️ ADDIS ዕጣ — አዲስ ዕጣ ተከፍቷል!\n\n" +
+    "🎟️ Pink UP — አዲስ ዕጣ ተከፍቷል!\n\n" +
     `🏷️ ${draw.name}\n` +
     `🎁 ${draw.prizeName}\n` +
     `${prizeLabel}\n` +
@@ -179,7 +179,7 @@ function buildOccupancyNotification(
 
   if (event === "draw_full") {
     return (
-      "🔴 ADDIS ዕጣ — ዕጣው ሞልቷል!\n\n" +
+      "🔴 Pink UP — ዕጣው ሞልቷል!\n\n" +
       `🏷️ ${draw.name}\n` +
       `👥 ተሳታፊዎች: ${paidCount} / ${draw.totalNumbers}\n` +
       "📊 ሙላት: 100%\n\n" +
@@ -190,7 +190,7 @@ function buildOccupancyNotification(
 
   if (event === "occupancy_90") {
     return (
-      "🟠 ADDIS ዕጣ — ዕጣው 90% ሞልቷል!\n\n" +
+      "🟠 Pink UP — ዕጣው 90% ሞልቷል!\n\n" +
       `🏷️ ${draw.name}\n` +
       `👥 ተሳታፊዎች: ${paidCount} / ${draw.totalNumbers}\n` +
       `📊 ሙላት: ${percentage}%\n` +
@@ -200,12 +200,12 @@ function buildOccupancyNotification(
   }
 
   return (
-    "🟡 ADDIS ዕጣ — ዕጣው 80% ሞልቷል!\n\n" +
+    "🟡 Pink UP — ዕጣው 80% ሞልቷል!\n\n" +
     `🏷️ ${draw.name}\n` +
     `👥 ተሳታፊዎች: ${paidCount} / ${draw.totalNumbers}\n` +
     `📊 ሙላት: ${percentage}%\n` +
     `🟢 ነፃ ቁጥሮች: ${remaining}\n\n` +
-    "🎟️ ቁጥርህን ለመምረጥ ADDIS ዕጣን ክፈት።"
+    "🎟️ ቁጥርህን ለመምረጥ Pink UPን ክፈት።"
   );
 }
 
@@ -214,7 +214,7 @@ function buildPaymentApprovedNotification(
   payment: PaymentNotification,
 ): string {
   return (
-    "✅ ADDIS ዕጣ — ክፍያህ ተረጋግጧል!\n\n" +
+    "✅ Pink UP — ክፍያህ ተረጋግጧል!\n\n" +
     `🏷️ ዕጣ: ${drawName}\n` +
     `🔢 ቁጥር: ${formatDrawNumber(
       payment.number,
@@ -236,7 +236,7 @@ function buildPaymentRejectedNotification(
     "ክፍያው በአስተዳደሩ አልተረጋገጠም።";
 
   return (
-    "❌ ADDIS ዕጣ — ክፍያህ አልተረጋገጠም!\n\n" +
+    "❌ Pink UP — ክፍያህ አልተረጋገጠም!\n\n" +
     `🏷️ ዕጣ: ${drawName}\n` +
     `🔢 ቁጥር: ${formatDrawNumber(
       payment.number,
@@ -246,7 +246,7 @@ function buildPaymentRejectedNotification(
       payment.amount,
     )} ብር\n` +
     `📝 ምክንያት: ${reason}\n\n` +
-    "🔄 እባክህ ADDIS ዕጣን ክፈትና እንደገና ተሳተፍ።"
+    "🔄 እባክህ Pink UPን ክፈትና እንደገና ተሳተፍ።"
   );
 }
 
@@ -291,7 +291,7 @@ async function getDrawName(
     [drawId],
   );
 
-  return rows[0]?.name ?? "ADDIS ዕጣ";
+  return rows[0]?.name ?? "Pink UP";
 }
 
 async function claimNotificationEvent(
