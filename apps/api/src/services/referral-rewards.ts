@@ -201,7 +201,7 @@ export async function approveAndCreditReferralReward(
         amount,
         newBalance,
       "referral-reward:" + reward.id,
-        "ADDIS ዕጣ referral bonus",
+        "Pink UP referral bonus",
       ],
     );
 
