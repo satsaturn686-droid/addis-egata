@@ -1198,7 +1198,7 @@ export default function AdminDashboard({
         <header className="admin-header">
           <div>
             <h1 className="admin-brand">
-              Addis ዕጣ Admin
+              Pink UP Admin
             </h1>
 
             <p className="admin-subtitle">
