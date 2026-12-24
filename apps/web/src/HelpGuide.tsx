@@ -156,7 +156,7 @@ export default function HelpGuide() {
             >
               <div>
                 <p style={{ margin: "0 0 5px", fontSize: 11, color: "#e8be58", fontWeight: 800 }}>
-                  ADDIS ዕጣ
+                  Pink UP
                 </p>
                 <h2
                   id="addis-help-title"
