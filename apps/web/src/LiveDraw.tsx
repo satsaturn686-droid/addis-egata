@@ -735,7 +735,7 @@ function WinnerClaimButton({
           opacity: 0.72,
         }}
       >
-        የሽልማት ጥያቄው በAddis ዕጣ Bot
+        የሽልማት ጥያቄው በPink UP Bot
         በኩል በግል ይቀጥላል።
       </small>
     </div>
