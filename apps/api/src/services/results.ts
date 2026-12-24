@@ -284,7 +284,7 @@ async function sendTelegramResultMessage(
                 [
                   {
                     text:
-                      "🎟️ ADDIS ዕጣ ክፈት",
+                      "🎟️ Pink UP ክፈት",
                     web_app: {
                       url: MINI_APP_URL,
                     },
@@ -361,7 +361,7 @@ async function sendTelegramWinnerClaimMessage(
                 [
                   {
                     text:
-                      "🎟️ ADDIS ዕጣ ክፈት",
+                      "🎟️ Pink UP ክፈት",
                     web_app: {
                       url: MINI_APP_URL,
                     },
@@ -621,7 +621,7 @@ async function sendWinnerClaimNotifications(
      * CASH WINNER
      *
      * The prize is credited directly to
-     * the winner's Addis ዕጣ Wallet.
+     * the winner's Pink UP Wallet.
      *
      * creditCashWinnerToWallet() is
      * idempotent through winner_wallet_credits,
@@ -673,7 +673,7 @@ async function sendWinnerClaimNotifications(
       }
 
       const message =
-        "🏆 ADDIS ዕጣ — አሸናፊ ነዎት!\n\n" +
+        "🏆 Pink UP — አሸናፊ ነዎት!\n\n" +
         `🏷️ ዕጣ: ${row.draw_name}\n` +
         `🥇 ደረጃ: ${winner.rank}ኛ\n` +
         `🎟️ የዕጣ ቁጥር: #${winner.number}\n` +
@@ -765,7 +765,7 @@ async function sendWinnerClaimNotifications(
       `https://t.me/${botUsername}?start=claim_${winner.winner_id}`;
 
     const message =
-      "🏆 ADDIS ዕጣ — አሸናፊ ነዎት!\n\n" +
+      "🏆 Pink UP — አሸናፊ ነዎት!\n\n" +
       `🏷️ ዕጣ: ${row.draw_name}\n` +
       `🥇 ደረጃ: ${winner.rank}ኛ\n` +
       `🎟️ የዕጣ ቁጥር: #${winner.number}\n` +
@@ -903,7 +903,7 @@ async function sendPublishedResultToTelegram(
           .join("\n");
 
       const message =
-        "🎉 ADDIS ዕጣ — የመጨረሻ ውጤት!\n\n" +
+        "🎉 Pink UP — የመጨረሻ ውጤት!\n\n" +
         `🏷️ ዕጣ: ${row.draw_name}\n` +
         `🏆 ሽልማት: ${row.prize_name}\n\n` +
         "🥇 አሸናፊዎች:\n" +
