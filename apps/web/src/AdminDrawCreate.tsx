@@ -320,7 +320,7 @@ export default function AdminDrawCreate({
           <div className="admin-create-grid">
             <div className="admin-create-field full">
               <label htmlFor="draw-name">የዕጣ ስም</label>
-              <input id="draw-name" value={name} onChange={(event) => setName(event.target.value)} placeholder="ለምሳሌ Addis ዕጣ — የሳምንቱ ዕጣ" required />
+              <input id="draw-name" value={name} onChange={(event) => setName(event.target.value)} placeholder="ለምሳሌ Pink UP — የሳምንቱ ዕጣ" required />
             </div>
             <div className="admin-create-field full">
               <label htmlFor="draw-description">መግለጫ</label>
