@@ -113,7 +113,7 @@ export default function AdminHub() {
         aria-label="Admin navigation"
       >
         <div className="admin-hub-brand">
-          <strong>Addis ዕጣ Admin</strong>
+          <strong>Pink UP Admin</strong>
           <span>የዕጣ፣ ክፍያ እና ግብዣ አስተዳደር</span>
         </div>
 
