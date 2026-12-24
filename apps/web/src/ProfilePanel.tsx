@@ -91,7 +91,7 @@ export default function ProfilePanel({
         </button>
 
         <div className="draw-info">
-          <p className="eyebrow">👤 ADDIS ዕጣ</p>
+          <p className="eyebrow">👤 Pink UP</p>
           <h2>የእኔ መለያ</h2>
           <p className="hero-description">
             እንኳን ደህና መጡ፣ {displayName}
