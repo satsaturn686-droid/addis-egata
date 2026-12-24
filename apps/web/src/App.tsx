@@ -806,7 +806,7 @@ async function handleAppAuth(
       <main className="app-shell">
         <header className="topbar">
           <div>
-            <p className="brand">ADDIS ዕጣ</p>
+            <p className="brand">Pink UP</p>
             <p className="tagline">
               እድልህን ዲጂታል አድርግ
             </p>
@@ -829,7 +829,7 @@ async function handleAppAuth(
           <div className="prize-placeholder">🎁</div>
 
           <div className="draw-info">
-            <p className="eyebrow">ADDIS ዕጣ</p>
+            <p className="eyebrow">Pink UP</p>
             <h2>እባክዎ ትንሽ ይጠብቁ</h2>
             <SlowLoadHint />
           </div>
@@ -842,7 +842,7 @@ if (needsLogin) {
     <main className="app-shell">
       <header className="topbar">
         <div>
-          <p className="brand">ADDIS ዕጣ</p>
+          <p className="brand">Pink UP</p>
           <p className="tagline">እድልህን ዲጂታል አድርግ</p>
         </div>
       </header>
@@ -958,7 +958,7 @@ if (needsLogin) {
       <main className="app-shell">
         <header className="topbar">
           <div>
-            <p className="brand">ADDIS ዕጣ</p>
+            <p className="brand">Pink UP</p>
             <p className="tagline">
               እድልህን ዲጂታል አድርግ
             </p>
@@ -984,7 +984,7 @@ if (needsLogin) {
             <h2>App ውስጥ እንደገና ይክፈቱ</h2>
 
             <p className="hero-description">
-              Telegram ላይ ወደ Addis ዕጣ
+              Telegram ላይ ወደ Pink UP
               Mini App ተመልሰው በመግባት
               እንደገና ይሞክሩ።
             </p>
@@ -1000,7 +1000,7 @@ if (needsLogin) {
       <main className="app-shell">
         <header className="topbar">
           <div>
-            <p className="brand">ADDIS ዕጣ</p>
+            <p className="brand">Pink UP</p>
             <p className="tagline">
               እድልህን ዲጂታል አድርግ
             </p>
@@ -1076,7 +1076,7 @@ if (needsLogin) {
           <section className="draw-card">
             <div className="prize-placeholder">🎟️</div>
             <div className="draw-info">
-              <p className="eyebrow">ADDIS ዕጣ</p>
+              <p className="eyebrow">Pink UP</p>
               <h2>አሁን ክፍት ዕጣ የለም</h2>
               <p className="hero-description">
                 አዲስ ዕጣ ሲከፈት እዚህ ይታያል።
@@ -1175,7 +1175,7 @@ if (needsLogin) {
     <main className="app-shell">
       <header className="topbar">
         <div>
-          <p className="brand">ADDIS ዕጣ</p>
+          <p className="brand">Pink UP</p>
           <p className="tagline">
             እድልህን ዲጂታል አድርግ
           </p>
@@ -2057,8 +2057,8 @@ if (needsLogin) {
 
       <p className="development-note">
         {user?.isAdmin
-          ? "Admin • Addis ዕጣ"
-          : "Addis ዕጣ"}
+          ? "Admin • Pink UP"
+          : "Pink UP"}
       </p>
     </main>
   );
