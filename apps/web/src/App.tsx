@@ -1398,15 +1398,7 @@ function App() {
 
           {selectedEntry.status === "reserved" &&
             !selectedReservationExpired && (
-              <div
-                style={{
-                  marginTop: "14px",
-                  padding: "12px",
-                  borderRadius: "16px",
-                  background: "#fffdf7",
-                  color: "#10261b",
-                }}
-              >
+              <div>
                 <WalletPanel
                   entryId={selectedEntry.id}
                   entryFee={activeDraw.entryFee}
