@@ -83,28 +83,12 @@ export default function HelpGuide() {
     <>
       <button
         type="button"
+        className="profile-button"
         onClick={() => setOpen(true)}
         aria-haspopup="dialog"
-        style={{
-          minHeight: 72,
-          width: "100%",
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "center",
-          flexDirection: "column",
-          gap: 6,
-          padding: 8,
-          border: "1px solid rgba(200, 148, 46, 0.45)",
-          borderRadius: 15,
-          color: "#10261b",
-          background: "#fffdf7",
-          cursor: "pointer",
-        }}
+        aria-label="መመሪያና ህጎች"
       >
-        <span aria-hidden="true" style={{ fontSize: 20 }}>📘</span>
-        <small style={{ color: "#6b5a2a", fontSize: 10 }}>
-          መመሪያና ህጎች
-        </small>
+        <span aria-hidden="true">📘</span>
       </button>
 
       {open && (
@@ -135,8 +119,8 @@ export default function HelpGuide() {
               maxHeight: "92dvh",
               overflowY: "auto",
               borderRadius: 20,
-              background: "#fffdf7",
-              color: "#10261b",
+              background: "#0e271b",
+              color: "#f3efe0",
             }}
           >
             <header
@@ -188,10 +172,10 @@ export default function HelpGuide() {
                 style={{
                   marginBottom: 14,
                   padding: 13,
-                  border: "1px solid rgba(200, 148, 46, 0.45)",
+                  border: "1px solid rgba(232, 190, 88, 0.45)",
                   borderRadius: 12,
-                  background: "#faf3dc",
-                  color: "#10261b",
+                  background: "rgba(232,190,88,0.12)",
+                  color: "#f3efe0",
                   fontSize: 13,
                   lineHeight: 1.8,
                 }}
@@ -209,7 +193,7 @@ export default function HelpGuide() {
                     style={{
                       marginBottom: 10,
                       overflow: "hidden",
-                      border: "1px solid rgba(200, 148, 46, 0.35)",
+                      border: "1px solid rgba(232, 190, 88, 0.35)",
                       borderRadius: 14,
                     }}
                   >
@@ -224,8 +208,8 @@ export default function HelpGuide() {
                         gap: 10,
                         padding: 14,
                         border: 0,
-                        color: "#10261b",
-                        background: isExpanded ? "#f6efd8" : "#fffdf7",
+                        color: "#f3efe0",
+                        background: isExpanded ? "rgba(232,190,88,0.14)" : "rgba(255,255,255,0.05)",
                         textAlign: "left",
                         cursor: "pointer",
                       }}
@@ -250,7 +234,7 @@ export default function HelpGuide() {
                             key={paragraphIndex}
                             style={{
                               margin: 0,
-                              color: "#3a4a40",
+                              color: "#c3d3c8",
                               fontSize: 13,
                               lineHeight: 1.9,
                             }}
@@ -266,7 +250,7 @@ export default function HelpGuide() {
 
               <p
                 style={{
-                  color: "#6b7280",
+                  color: "#9db3a5",
                   fontSize: 11,
                   lineHeight: 1.8,
                 }}
