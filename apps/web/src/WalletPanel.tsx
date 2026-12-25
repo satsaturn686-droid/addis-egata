@@ -20,9 +20,11 @@ type WalletPanelProps = {
 
 type CheckoutStep = 1 | 2 | 3;
 
-const INK = "#10261b";
-const CREAM = "#fffdf7";
-const GOLD_BORDER = "rgba(200, 148, 46, 0.45)";
+const INK = "#f3efe0";
+const ON_GOLD = "#10261b";
+const CREAM = "rgba(255, 255, 255, 0.06)";
+const FIELD = "rgba(0, 0, 0, 0.3)";
+const GOLD_BORDER = "rgba(232, 190, 88, 0.3)";
 
 const STEP_LABELS: Record<CheckoutStep, string> = {
   1: "ዝርዝር",
@@ -34,7 +36,7 @@ const inputStyle = {
   minHeight: "48px",
   borderRadius: "12px",
   border: `1px solid ${GOLD_BORDER}`,
-  background: CREAM,
+  background: FIELD,
   color: INK,
   padding: "12px",
   fontSize: "16px",
@@ -95,13 +97,13 @@ function StepIndicator({
                 background: active
                   ? "linear-gradient(135deg, #e8be58, #c8942e)"
                   : done
-                    ? "#1f8f5f"
-                    : "#e8e0c8",
+                    ? "#1fb866"
+                    : "rgba(255, 255, 255, 0.12)",
                 color: active
-                  ? INK
+                  ? ON_GOLD
                   : done
-                    ? "#ffffff"
-                    : "#6b6247",
+                    ? "#04170d"
+                    : "#9db3a5",
               }}
             >
               {done ? "✓" : item}
@@ -111,7 +113,7 @@ function StepIndicator({
               style={{
                 fontSize: "12px",
                 fontWeight: active ? 800 : 600,
-                color: active ? INK : "#6b6247",
+                color: active ? INK : "#9db3a5",
               }}
             >
               {STEP_LABELS[item]}
@@ -352,7 +354,7 @@ export default function WalletPanel({
         <>
           <div
             style={infoBox(
-              "#faf3dc",
+              "rgba(232, 190, 88, 0.12)",
               GOLD_BORDER,
             )}
           >
@@ -459,7 +461,7 @@ export default function WalletPanel({
         <>
           <div
             style={infoBox(
-              "#faf3dc",
+              "rgba(232, 190, 88, 0.12)",
               GOLD_BORDER,
             )}
           >
@@ -481,8 +483,8 @@ export default function WalletPanel({
           {enough ? (
             <div
               style={infoBox(
-                "rgba(31, 143, 95, 0.12)",
-                "rgba(31, 143, 95, 0.35)",
+                "rgba(31, 184, 102, 0.12)",
+                "rgba(31, 184, 102, 0.4)",
               )}
             >
               <strong>
@@ -501,7 +503,7 @@ export default function WalletPanel({
             <>
               <div
                 style={infoBox(
-                  "rgba(200, 148, 46, 0.12)",
+                  "rgba(232, 190, 88, 0.12)",
                   GOLD_BORDER,
                 )}
               >
@@ -687,7 +689,7 @@ export default function WalletPanel({
         <>
           <div
             style={infoBox(
-              "#faf3dc",
+              "rgba(232, 190, 88, 0.12)",
               GOLD_BORDER,
             )}
           >
@@ -786,10 +788,10 @@ export default function WalletPanel({
             padding: "12px",
             borderRadius: "12px",
             background:
-              "rgba(31, 143, 95, 0.12)",
+              "rgba(31, 184, 102, 0.12)",
             border:
-              "1px solid rgba(31, 143, 95, 0.35)",
-            color: "#1f6f4a",
+              "1px solid rgba(31, 184, 102, 0.4)",
+            color: "#7ae8ae",
             fontWeight: 700,
           }}
         >
@@ -804,10 +806,10 @@ export default function WalletPanel({
             padding: "12px",
             borderRadius: "12px",
             background:
-              "rgba(200, 50, 50, 0.10)",
+              "rgba(255, 107, 138, 0.1)",
             border:
-              "1px solid rgba(200, 50, 50, 0.35)",
-            color: "#8a1f1f",
+              "1px solid rgba(255, 107, 138, 0.4)",
+            color: "#ffb3c2",
             fontWeight: 600,
           }}
         >
