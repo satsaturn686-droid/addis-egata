@@ -94,14 +94,14 @@ function statusColor(status: string): string {
   if (
     ["approved", "paid", "completed", "success"].includes(value)
   ) {
-    return "#1f8f5f";
+    return "#5fd69a";
   }
 
   if (["rejected", "failed"].includes(value)) {
-    return "#d92d20";
+    return "#ff8da1";
   }
 
-  return "#b7791f";
+  return "#f0cf75";
 }
 
 const fieldStyle: React.CSSProperties = {
@@ -109,8 +109,8 @@ const fieldStyle: React.CSSProperties = {
   minHeight: "48px",
   boxSizing: "border-box",
   borderRadius: "12px",
-  border: "1px solid rgba(200,148,46,0.35)",
-  background: "#fffdf7",
+  border: "1px solid rgba(232,190,88,0.3)",
+  background: "rgba(0,0,0,0.3)",
   color: "inherit",
   padding: "12px",
   fontSize: "16px",
@@ -122,15 +122,15 @@ const panelStyle: React.CSSProperties = {
   marginTop: "14px",
   padding: "14px",
   borderRadius: "14px",
-  background: "#fffdf7",
-  border: "1px solid rgba(200,148,46,0.35)",
+  background: "rgba(255,255,255,0.06)",
+  border: "1px solid rgba(232,190,88,0.35)",
 };
 
 const secondaryButtonStyle: React.CSSProperties = {
   minHeight: "40px",
   borderRadius: "10px",
-  border: "1px solid rgba(200,148,46,0.35)",
-  background: "#fffdf7",
+  border: "1px solid rgba(232,190,88,0.35)",
+  background: "rgba(255,255,255,0.06)",
   color: "inherit",
   padding: "8px 12px",
   cursor: "pointer",
@@ -399,6 +399,10 @@ export default function UserWalletButton() {
           justifyContent: "center",
           gap: "6px",
           whiteSpace: "nowrap",
+          width: "auto",
+          padding: "0 14px",
+          borderRadius: "999px",
+          fontWeight: 800,
         }}
       >
         <span aria-hidden="true">💰</span>
@@ -465,7 +469,7 @@ export default function UserWalletButton() {
                 borderRadius: "16px",
                 background:
                   "linear-gradient(135deg, rgba(232,190,88,0.22), rgba(20,64,45,0.08))",
-                border: "1px solid rgba(200,148,46,0.40)",
+                border: "1px solid rgba(232,190,88,0.40)",
               }}
             >
               <span
@@ -512,7 +516,7 @@ export default function UserWalletButton() {
                 border: `1px solid ${
                   serviceIsClosed
                     ? "rgba(248,113,113,0.35)"
-                    : "rgba(200,148,46,0.40)"
+                    : "rgba(232,190,88,0.40)"
                 }`,
               }}
             >
@@ -568,11 +572,11 @@ export default function UserWalletButton() {
                   background:
                     walletActionTab === "deposit"
                       ? "rgba(16,185,129,0.18)"
-                      : "#fffdf7",
+                      : "rgba(255,255,255,0.06)",
                   borderColor:
                     walletActionTab === "deposit"
                       ? "rgba(52,211,153,0.55)"
-                      : "rgba(200,148,46,0.35)",
+                      : "rgba(232,190,88,0.35)",
                   fontWeight: 700,
                 }}
               >
@@ -594,11 +598,11 @@ export default function UserWalletButton() {
                   background:
                     walletActionTab === "withdraw"
                       ? "rgba(16,185,129,0.18)"
-                      : "#fffdf7",
+                      : "rgba(255,255,255,0.06)",
                   borderColor:
                     walletActionTab === "withdraw"
                       ? "rgba(52,211,153,0.55)"
-                      : "rgba(200,148,46,0.35)",
+                      : "rgba(232,190,88,0.35)",
                   fontWeight: 700,
                 }}
               >
@@ -786,11 +790,11 @@ export default function UserWalletButton() {
                       background:
                         historyTab === tab
                           ? "rgba(16,185,129,0.18)"
-                          : "#fffdf7",
+                          : "rgba(255,255,255,0.06)",
                       borderColor:
                         historyTab === tab
                           ? "rgba(52,211,153,0.55)"
-                          : "rgba(200,148,46,0.35)",
+                          : "rgba(232,190,88,0.35)",
                     }}
                   >
                     {label}
@@ -810,7 +814,7 @@ export default function UserWalletButton() {
                   style={{
                     padding: "10px",
                     borderRadius: "10px",
-                    color: "#b42318",
+                    color: "#ffb3c2",
                     background: "rgba(248,113,113,0.08)",
                     overflowWrap: "anywhere",
                   }}
@@ -833,8 +837,8 @@ export default function UserWalletButton() {
                           style={{
                             padding: "12px",
                             borderRadius: "12px",
-                            border: "1px solid rgba(200,148,46,0.30)",
-                            background: "#fffdf7",
+                            border: "1px solid rgba(232,190,88,0.30)",
+                            background: "rgba(255,255,255,0.06)",
                           }}
                         >
                           <div
@@ -898,7 +902,7 @@ export default function UserWalletButton() {
                           style={{
                             padding: "12px",
                             borderRadius: "12px",
-                            border: "1px solid rgba(200,148,46,0.30)",
+                            border: "1px solid rgba(232,190,88,0.30)",
                           }}
                         >
                           <div
@@ -939,7 +943,7 @@ export default function UserWalletButton() {
                             <p
                               style={{
                                 margin: "6px 0 0",
-                                color: "#b42318",
+                                color: "#ffb3c2",
                                 fontSize: "12px",
                               }}
                             >
@@ -969,7 +973,7 @@ export default function UserWalletButton() {
                           style={{
                             padding: "12px",
                             borderRadius: "12px",
-                            border: "1px solid rgba(200,148,46,0.30)",
+                            border: "1px solid rgba(232,190,88,0.30)",
                           }}
                         >
                           <div
@@ -1023,7 +1027,7 @@ export default function UserWalletButton() {
                             <p
                               style={{
                                 margin: "6px 0 0",
-                                color: "#b42318",
+                                color: "#ffb3c2",
                                 fontSize: "12px",
                               }}
                             >
@@ -1068,7 +1072,7 @@ export default function UserWalletButton() {
                   borderRadius: "12px",
                   background: "rgba(255,80,80,0.10)",
                   border: "1px solid rgba(255,80,80,0.25)",
-                  color: "#b42318",
+                  color: "#ffb3c2",
                   overflowWrap: "anywhere",
                 }}
               >
