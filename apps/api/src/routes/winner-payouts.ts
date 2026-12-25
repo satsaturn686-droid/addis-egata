@@ -121,7 +121,7 @@ async function sendWinnerPaidNotification(
       `📱 Telebirr፦ ${payout.telebirrNumber ?? "N/A"}\n` +
       `🧾 የክፍያ ማጣቀሻ፦ ${reference}\n\n` +
       "✅ የክፍያ ሁኔታ፦ PAID\n\n" +
-      "🙏 ADDIS ዕጣን ስለተጠቀሙ እናመሰግናለን።",
+      "🙏 Pink UPን ስለተጠቀሙ እናመሰግናለን።",
   );
 }
 
