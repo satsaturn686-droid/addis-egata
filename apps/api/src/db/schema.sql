@@ -313,3 +313,22 @@ CREATE INDEX IF NOT EXISTS referral_audit_logs_created_idx
 
 ALTER TABLE draw_prizes
   ADD COLUMN IF NOT EXISTS label TEXT;
+
+/*
+ * Pink UP accounting: manual expenses (goods, transport, ads ...).
+ * Additive only. Revenue and prizes are read from existing tables.
+ */
+CREATE TABLE IF NOT EXISTS expenses (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  category TEXT NOT NULL,
+  amount NUMERIC(12, 2) NOT NULL CHECK (amount > 0),
+  note TEXT,
+  draw_id UUID REFERENCES draws(id) ON DELETE SET NULL,
+  spent_on DATE NOT NULL
+    DEFAULT ((NOW() AT TIME ZONE 'Africa/Addis_Ababa')::date),
+  created_by UUID REFERENCES users(id),
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_expenses_draw_id ON expenses(draw_id);
+CREATE INDEX IF NOT EXISTS idx_expenses_spent_on ON expenses(spent_on DESC);
