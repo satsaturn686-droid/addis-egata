@@ -542,7 +542,7 @@ export async function payMonthlyReferralWinner(
         amount,
         newBalance,
         "monthly-referral-prize:" + winner.id,
-        `ADDIS ዕጣ monthly referral contest rank ${winner.rank}`,
+        `Pink UP monthly referral contest rank ${winner.rank}`,
       ],
     );
 
