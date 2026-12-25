@@ -26,6 +26,8 @@ import {
 import PublicResults from "./PublicResults";
 import ReferralPanel from "./components/ReferralPanel";
 import HelpGuide from "./HelpGuide";
+import BottomNav from "./components/BottomNav";
+import MyTickets from "./components/MyTickets";
 import UserWalletButton from "./UserWalletButton";
 import WalletPanel from "./WalletPanel";
 import {
@@ -129,6 +131,25 @@ function getFriendlyPaymentError(error: unknown): string {
   return message || "ክፍያውን ማስገባት አልተቻለም።";
 }
 
+function getSoldPercent(draw: {
+  filledNumbers: number;
+  totalNumbers: number;
+}): number {
+  if (!draw.totalNumbers || draw.totalNumbers <= 0) {
+    return 0;
+  }
+
+  return Math.min(
+    100,
+    Math.max(
+      0,
+      Math.round(
+        (draw.filledNumbers / draw.totalNumbers) * 100,
+      ),
+    ),
+  );
+}
+
 function SlowLoadHint() {
   const [slow, setSlow] = useState(false);
 
@@ -227,6 +248,19 @@ const [drawPrizes, setDrawPrizes] = useState<DrawPrize[]>([]);
   const [authLastName, setAuthLastName] = useState("");
   const [authError, setAuthError] = useState<string | null>(null);
   const [authSubmitting, setAuthSubmitting] = useState(false);
+  const [homeTab, setHomeTab] = useState<"home" | "tickets">(
+    "home",
+  );
+
+  const goToList = (tab: "home" | "tickets") => {
+    setSelectedDrawId(null);
+    setSelectedEntry(null);
+    setReservationError(null);
+    setPaymentError(null);
+    setPaymentSuccess(false);
+    setHomeTab(tab);
+    window.scrollTo({ top: 0 });
+  };
   
 useEffect(() => {
   const webApp = window.Telegram?.WebApp;
@@ -1054,6 +1088,22 @@ if (needsLogin) {
    }}
  />
 )}
+        {homeTab === "tickets" ? (
+          <MyTickets
+            entries={entries}
+            draws={draws}
+            onOpenDraw={(drawId) => {
+              setSelectedEntry(null);
+              setReservationError(null);
+              setPaymentError(null);
+              setPaymentSuccess(false);
+              setHomeTab("home");
+              setSelectedDrawId(drawId);
+              window.scrollTo({ top: 0 });
+            }}
+          />
+        ) : (
+          <>
                 <section className="hero">
           <span className="status-badge">
             {telegramReady ? "ዝግጁ" : "Telegram"}
@@ -1142,6 +1192,38 @@ if (needsLogin) {
                     </div>
                   </div>
 
+                  <div style={{ marginTop: "14px" }}>
+                    <div
+                      style={{
+                        display: "flex",
+                        justifyContent: "space-between",
+                        marginBottom: "6px",
+                        fontSize: "12px",
+                      }}
+                    >
+                      <span>
+                        🔥 {getSoldPercent(draw)}% ተሞልቷል
+                      </span>
+
+                      <strong>
+                        {draw.filledNumbers}/
+                        {draw.totalNumbers} ቁጥሮች
+                      </strong>
+                    </div>
+
+                    <div
+                      className="progress-track"
+                      aria-label={`የተሞሉ ቁጥሮች ${getSoldPercent(draw)}%`}
+                    >
+                      <div
+                        className="progress-value"
+                        style={{
+                          width: `${getSoldPercent(draw)}%`,
+                        }}
+                      />
+                    </div>
+                  </div>
+
                   <button
                     type="button"
                     onClick={() => {
@@ -1168,6 +1250,26 @@ if (needsLogin) {
             ))
         )}
         <PublicResults />
+          </>
+        )}
+        <BottomNav
+          active={
+            showProfile
+              ? "profile"
+              : homeTab === "tickets"
+                ? "tickets"
+                : "home"
+          }
+          onHome={() => {
+            setShowProfile(false);
+            goToList("home");
+          }}
+          onTickets={() => {
+            setShowProfile(false);
+            goToList("tickets");
+          }}
+          onProfile={() => setShowProfile(true)}
+        />
       </main>
     );
   }
@@ -2060,6 +2162,16 @@ if (needsLogin) {
           ? "Admin • Pink UP"
           : "Pink UP"}
       </p>
+
+      <BottomNav
+        active="home"
+        onHome={() => goToList("home")}
+        onTickets={() => goToList("tickets")}
+        onProfile={() => {
+          goToList("home");
+          setShowProfile(true);
+        }}
+      />
     </main>
   );
 }
