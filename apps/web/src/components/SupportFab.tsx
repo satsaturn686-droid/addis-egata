@@ -38,7 +38,7 @@ export default function SupportFab() {
         position: "fixed",
         right: "14px",
         bottom:
-          "calc(16px + env(safe-area-inset-bottom))",
+          "calc(84px + env(safe-area-inset-bottom))",
         zIndex: 900,
         display: "flex",
         alignItems: "center",
