@@ -146,7 +146,7 @@ async function sendTelegramMessage(
                 [
                   {
                     text:
-                      "🎟️ ADDIS ዕጣ ክፈት",
+                      "🎟️ Pink UP ክፈት",
                     web_app: {
                       url: MINI_APP_URL,
                     },
@@ -235,7 +235,7 @@ function buildScheduledMessage(
   draw: ScheduledDrawRow,
 ): string {
   return (
-    "⏰ ADDIS ዕጣ — የዕጣ ጊዜ ተይዟል!\n\n" +
+    "⏰ Pink UP — የዕጣ ጊዜ ተይዟል!\n\n" +
     `🏷️ ዕጣ: ${draw.name}\n` +
     `📅 የሚወጣበት ጊዜ: ${formatDateTime(draw.draw_at)}\n` +
     `⏳ ቀሪ ጊዜ: ${formatRemaining(
@@ -244,7 +244,7 @@ function buildScheduledMessage(
     )}\n\n` +
     "🔒 በዚያ ጊዜ Secure Random ስርዓት በራስ-ሰር ዕጣውን ያወጣል።\n" +
     "🎬 ከዚያ Live Number Reveal ይጀምራል።\n\n" +
-    "🎟️ የADDIS ዕጣ ውጤቱን ለመከታተል ከታች ያለውን ይጫኑ።"
+    "🎟️ የPink UP ውጤቱን ለመከታተል ከታች ያለውን ይጫኑ።"
   );
 }
 
@@ -257,13 +257,13 @@ function buildReminderMessage(
     Date.now();
 
   return (
-    `⏰ ADDIS ዕጣ — ${reminderMinutes} ደቂቃ ቀርቷል!\n\n` +
+    `⏰ Pink UP — ${reminderMinutes} ደቂቃ ቀርቷል!\n\n` +
     `🏷️ ዕጣ: ${draw.name}\n` +
     `📅 የሚወጣበት ጊዜ: ${formatDateTime(draw.draw_at)}\n` +
     `⏳ ቀሪ ጊዜ: ${formatRemaining(remaining)}\n\n` +
     "🔒 Secure Random Draw በራስ-ሰር ይጀምራል።\n" +
     "🎬 ከዚያ Live Number Reveal ይጀምራል።\n\n" +
-    "🎟️ ውጤቱን ለመከታተል ADDIS ዕጣን ክፈት።"
+    "🎟️ ውጤቱን ለመከታተል Pink UPን ክፈት።"
   );
 }
 
@@ -271,7 +271,7 @@ function buildExecutionStartedMessage(
   draw: ScheduledDrawRow,
 ): string {
   return (
-    "🎲 ADDIS ዕጣ — ዕጣው ተጀምሯል!\n\n" +
+    "🎲 Pink UP — ዕጣው ተጀምሯል!\n\n" +
     `🏷️ ዕጣ: ${draw.name}\n\n` +
     "🔐 Secure Random Draw ተፈጽሟል።\n" +
     "🎬 Live Number Reveal አሁን ተጀምሯል።\n\n" +
@@ -284,7 +284,7 @@ function buildExecutionFailureMessage(
   errorCode: string,
 ): string {
   return (
-    "⚠️ ADDIS ዕጣ — የራስ-ሰር ዕጣ አልተፈጸመም!\n\n" +
+    "⚠️ Pink UP — የራስ-ሰር ዕጣ አልተፈጸመም!\n\n" +
     `🏷️ ዕጣ: ${draw.name}\n` +
     `❗ ምክንያት: ${errorCode}\n\n` +
     "🔒 የዕጣ ውጤት በከፊል አልተፈጠረም።\n" +
