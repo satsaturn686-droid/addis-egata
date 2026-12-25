@@ -11,7 +11,7 @@ router.use(requireTelegramAuth, (req, res, next) => {
   if (req.appSessionAuth !== true || !req.user) {
     res.status(403).json({
       error: "FULL_APP_SESSION_REQUIRED",
-      message: "Please sign in through the Addis ዕጣ Full App.",
+      message: "Please sign in through the Pink UP Full App.",
     });
     return;
   }
