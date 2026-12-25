@@ -7,6 +7,7 @@ import AdminDrawManage from "./AdminDrawManage";
 import AdminPaymentSettings from "./AdminPaymentSettings";
 import AdminReferrals from "./AdminReferrals";
 import AdminWallet from "./AdminWallet";
+import AdminAccounting from "./AdminAccounting";
 
 type AdminSection =
   | "payments"
@@ -14,7 +15,8 @@ type AdminSection =
   | "create-draw"
   | "draw-manage"
   | "payment-settings"
-  | "referrals";
+  | "referrals"
+  | "accounting";
 
 export default function AdminHub() {
   const [section, setSection] =
@@ -57,7 +59,7 @@ export default function AdminHub() {
 
           .admin-hub-tabs {
             display: grid;
-            grid-template-columns: repeat(6, minmax(0, 1fr));
+            grid-template-columns: repeat(7, minmax(0, 1fr));
             gap: 8px;
           }
 
@@ -189,6 +191,18 @@ export default function AdminHub() {
           >
             🎁 ግብዣ አስተዳደር
           </button>
+
+          <button
+            type="button"
+            className={
+              section === "accounting"
+                ? "admin-hub-tab active"
+                : "admin-hub-tab"
+            }
+            onClick={() => setSection("accounting")}
+          >
+            📊 ሂሳብ
+          </button>
         </div>
       </nav>
 
@@ -206,6 +220,8 @@ export default function AdminHub() {
         <AdminDrawManage />
       ) : section === "payment-settings" ? (
         <AdminPaymentSettings />
+      ) : section === "accounting" ? (
+        <AdminAccounting />
       ) : (
         <AdminReferrals />
       )}
