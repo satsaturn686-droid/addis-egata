@@ -98,7 +98,7 @@ async function sendTelegramMessage(
             inline_keyboard: [
               [
                 {
-                  text: "🎟️ ADDIS ዕጣ ክፈት",
+                  text: "🎟️ Pink UP ክፈት",
                   web_app: {
                     url: MINI_APP_URL,
                   },
@@ -491,13 +491,13 @@ export async function processScheduledDraws(): Promise<{
     const message =
       remaining <= 60_000
         ? (
-            "⏰ ADDIS ዕጣ — 1 ደቂቃ ቀርቷል!\n\n" +
+            "⏰ Pink UP — 1 ደቂቃ ቀርቷል!\n\n" +
             `🎟️ ${draw.name}\n` +
             `🕐 የሚወጣበት ጊዜ: ${formatDateTime(draw.draw_at)}\n` +
             "🎲 Secure Random Draw በራስ-ሰር ይጀምራል።"
           )
         : (
-            "⏳ ADDIS ዕጣ — Countdown ጀምሯል!\n\n" +
+            "⏳ Pink UP — Countdown ጀምሯል!\n\n" +
             `🎟️ ${draw.name}\n` +
             `🕐 የሚወጣበት ጊዜ: ${formatDateTime(draw.draw_at)}\n` +
             `⏱️ የቀረው: ${formatRemaining(remaining)}\n\n` +
@@ -553,7 +553,7 @@ export async function processScheduledDraws(): Promise<{
         await notifyRecipients(
           recipients,
           (
-            "🎲 ADDIS ዕጣ — ዕጣው ጀምሯል!\n\n" +
+            "🎲 Pink UP — ዕጣው ጀምሯል!\n\n" +
             `🎟️ ${draw.name}\n\n` +
             "🔐 Secure Random Draw ተፈጽሟል።\n" +
             "📺 Live Number Reveal አሁን ይጀምራል።"
@@ -581,7 +581,7 @@ export async function processScheduledDraws(): Promise<{
         await notifyRecipients(
           admins,
           (
-            "⚠️ ADDIS ዕጣ — Automatic Draw አልተሳካም\n\n" +
+            "⚠️ Pink UP — Automatic Draw አልተሳካም\n\n" +
             `🎟️ ${draw.name}\n` +
             `❌ ${message}\n\n` +
             "ዕጣው አልተሰረዘም።"
