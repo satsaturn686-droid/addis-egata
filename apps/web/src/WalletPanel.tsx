@@ -3,6 +3,7 @@ import {
   useEffect,
   useState,
 } from "react";
+import type { FormEvent } from "react";
 
 import {
   createWalletDeposit,
@@ -17,8 +18,109 @@ type WalletPanelProps = {
   onPurchased: (balance: number) => void;
 };
 
+type CheckoutStep = 1 | 2 | 3;
+
+const INK = "#10261b";
+const CREAM = "#fffdf7";
+const GOLD_BORDER = "rgba(200, 148, 46, 0.45)";
+
+const STEP_LABELS: Record<CheckoutStep, string> = {
+  1: "ዝርዝር",
+  2: "ክፍያ",
+  3: "ማረጋገጫ",
+};
+
+const inputStyle = {
+  minHeight: "48px",
+  borderRadius: "12px",
+  border: `1px solid ${GOLD_BORDER}`,
+  background: CREAM,
+  color: INK,
+  padding: "12px",
+  fontSize: "16px",
+  boxSizing: "border-box" as const,
+  width: "100%",
+};
+
+const secondaryButtonStyle = {
+  padding: "12px",
+  borderRadius: "12px",
+  border: `1px solid ${GOLD_BORDER}`,
+  background: CREAM,
+  color: INK,
+  fontWeight: 700,
+  cursor: "pointer",
+};
+
 function formatMoney(value: number): string {
   return `${value.toLocaleString("en-US")} ብር`;
+}
+
+function StepIndicator({
+  step,
+}: {
+  step: CheckoutStep;
+}) {
+  const steps: CheckoutStep[] = [1, 2, 3];
+
+  return (
+    <div
+      aria-label={`ደረጃ ${step} ከ3`}
+      style={{
+        display: "grid",
+        gridTemplateColumns: "repeat(3, minmax(0, 1fr))",
+        gap: "6px",
+      }}
+    >
+      {steps.map((item) => {
+        const done = item < step;
+        const active = item === step;
+
+        return (
+          <div
+            key={item}
+            style={{ textAlign: "center" }}
+          >
+            <div
+              style={{
+                margin: "0 auto 4px",
+                width: "30px",
+                height: "30px",
+                borderRadius: "50%",
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+                fontWeight: 800,
+                fontSize: "14px",
+                background: active
+                  ? "linear-gradient(135deg, #e8be58, #c8942e)"
+                  : done
+                    ? "#1f8f5f"
+                    : "#e8e0c8",
+                color: active
+                  ? INK
+                  : done
+                    ? "#ffffff"
+                    : "#6b6247",
+              }}
+            >
+              {done ? "✓" : item}
+            </div>
+
+            <span
+              style={{
+                fontSize: "12px",
+                fontWeight: active ? 800 : 600,
+                color: active ? INK : "#6b6247",
+              }}
+            >
+              {STEP_LABELS[item]}
+            </span>
+          </div>
+        );
+      })}
+    </div>
+  );
 }
 
 export default function WalletPanel({
@@ -27,6 +129,9 @@ export default function WalletPanel({
   telebirrNumber,
   onPurchased,
 }: WalletPanelProps) {
+  const [step, setStep] =
+    useState<CheckoutStep>(1);
+
   const [balance, setBalance] =
     useState(0);
 
@@ -46,6 +151,9 @@ export default function WalletPanel({
     useState(false);
 
   const [purchasing, setPurchasing] =
+    useState(false);
+
+  const [copied, setCopied] =
     useState(false);
 
   const [message, setMessage] =
@@ -80,8 +188,43 @@ export default function WalletPanel({
     void loadWallet();
   }, [loadWallet]);
 
+  const enough = balance >= entryFee;
+  const shortfall = Math.max(
+    0,
+    entryFee - balance,
+  );
+
+  function goToStep(next: CheckoutStep) {
+    setError(null);
+    setMessage(null);
+    setStep(next);
+  }
+
+  async function copyAccount() {
+    if (!telebirrNumber) {
+      return;
+    }
+
+    try {
+      await navigator.clipboard.writeText(
+        telebirrNumber,
+      );
+
+      setCopied(true);
+
+      window.setTimeout(
+        () => setCopied(false),
+        2000,
+      );
+    } catch {
+      setError(
+        "ቁጥሩን መቅዳት አልተቻለም፤ እባክዎ በእጅ ይቅዱት።",
+      );
+    }
+  }
+
   async function handleDeposit(
-    event: React.FormEvent<HTMLFormElement>,
+    event: FormEvent<HTMLFormElement>,
   ) {
     event.preventDefault();
 
@@ -128,7 +271,7 @@ export default function WalletPanel({
       setSenderName("");
 
       setMessage(
-        "✓ Deposit ጥያቄዎ ተልኳል። Admin ካረጋገጠ በኋላ Wallet ብርዎ ይጨምራል።",
+        "✓ Deposit ጥያቄዎ ተልኳል። Admin ካረጋገጠ በኋላ Wallet ብርዎ ይጨምራል። ከዚያ «መረጃ አድስ» ይንኩ።",
       );
     } catch (depositError) {
       setError(
@@ -183,210 +326,458 @@ export default function WalletPanel({
     }
   }
 
+  const infoBox = (
+    background: string,
+    border: string,
+  ) => ({
+    padding: "14px",
+    borderRadius: "14px",
+    background,
+    border: `1px solid ${border}`,
+    color: INK,
+  });
+
   return (
     <div
       style={{
         marginTop: "16px",
         display: "grid",
         gap: "12px",
+        color: INK,
       }}
     >
-      <div
-        style={{
-          padding: "16px",
-          borderRadius: "14px",
-          background:
-            "rgba(96,165,250,0.10)",
-          border:
-            "1px solid rgba(96,165,250,0.25)",
-        }}
-      >
-        <span
-          style={{
-            display: "block",
-            fontSize: "12px",
-            opacity: 0.72,
-          }}
-        >
-          💰 Wallet Balance
-        </span>
+      <StepIndicator step={step} />
 
-        <strong
-          style={{
-            display: "block",
-            marginTop: "5px",
-            fontSize: "26px",
-          }}
-        >
-          {loading
-            ? "..."
-            : formatMoney(balance)}
-        </strong>
-      </div>
-
-      {balance >= entryFee ? (
-        <button
-          className="primary-button"
-          type="button"
-          disabled={purchasing}
-          onClick={() =>
-            void handlePurchase()
-          }
-        >
-          {purchasing
-            ? "ቁጥሩን በመግዛት ላይ..."
-            : `${formatMoney(entryFee)} በWallet ክፈል`}
-        </button>
-      ) : (
-        <div
-          style={{
-            padding: "14px",
-            borderRadius: "14px",
-            background:
-              "rgba(251,191,36,0.10)",
-            border:
-              "1px solid rgba(251,191,36,0.25)",
-          }}
-        >
-          <strong>
-            💳 Wallet መሙላት ያስፈልጋል
-          </strong>
-
-          <p
-            className="hero-description"
-            style={{
-              marginBottom: 0,
-              marginTop: "7px",
-            }}
+      {step === 1 && (
+        <>
+          <div
+            style={infoBox(
+              "#faf3dc",
+              GOLD_BORDER,
+            )}
           >
-            ለዚህ ቁጥር{" "}
-            <strong>
-              {formatMoney(entryFee)}
-            </strong>{" "}
-            ያስፈልጋል።
-          </p>
-        </div>
+            <strong>ደረጃ 1 ከ3 — የግዢ ዝርዝር</strong>
+
+            <div
+              style={{
+                marginTop: "10px",
+                display: "grid",
+                gap: "6px",
+                fontSize: "14px",
+              }}
+            >
+              <div
+                style={{
+                  display: "flex",
+                  justifyContent: "space-between",
+                }}
+              >
+                <span>የአንድ ቁጥር ዋጋ</span>
+                <strong>{formatMoney(entryFee)}</strong>
+              </div>
+
+              <div
+                style={{
+                  display: "flex",
+                  justifyContent: "space-between",
+                }}
+              >
+                <span>የቁጥር ብዛት</span>
+                <strong>1</strong>
+              </div>
+
+              <div
+                style={{
+                  display: "flex",
+                  justifyContent: "space-between",
+                  borderTop: `1px solid ${GOLD_BORDER}`,
+                  paddingTop: "6px",
+                }}
+              >
+                <span>ጠቅላላ</span>
+                <strong>{formatMoney(entryFee)}</strong>
+              </div>
+            </div>
+          </div>
+
+          <div
+            style={infoBox(
+              CREAM,
+              GOLD_BORDER,
+            )}
+          >
+            <span
+              style={{
+                display: "block",
+                fontSize: "12px",
+                opacity: 0.72,
+              }}
+            >
+              💰 Wallet ቀሪ ሂሳብ
+            </span>
+
+            <strong
+              style={{
+                display: "block",
+                marginTop: "5px",
+                fontSize: "26px",
+              }}
+            >
+              {loading
+                ? "..."
+                : formatMoney(balance)}
+            </strong>
+
+            {!loading && !enough && (
+              <p
+                className="hero-description"
+                style={{
+                  margin: "8px 0 0",
+                }}
+              >
+                ለዚህ ቁጥር{" "}
+                <strong>
+                  {formatMoney(shortfall)}
+                </strong>{" "}
+                ተጨማሪ ያስፈልጋል።
+              </p>
+            )}
+          </div>
+
+          <button
+            className="primary-button"
+            type="button"
+            disabled={loading}
+            onClick={() => goToStep(2)}
+          >
+            ቀጥል →
+          </button>
+        </>
       )}
 
-      <form
-        onSubmit={handleDeposit}
-        style={{
-          display: "grid",
-          gap: "10px",
-          padding: "14px",
-          borderRadius: "14px",
-          background:
-            "rgba(255,255,255,0.04)",
-          border:
-            "1px solid rgba(255,255,255,0.10)",
-        }}
-      >
-        <strong>
-          💳 Telebirr Wallet Deposit
-        </strong>
+      {step === 2 && (
+        <>
+          <div
+            style={infoBox(
+              "#faf3dc",
+              GOLD_BORDER,
+            )}
+          >
+            <strong>ደረጃ 2 ከ3 — ክፍያ</strong>
 
-        <p
-          className="hero-description"
-          style={{
-            margin: 0,
-          }}
-        >
-          1. ወደ{" "}
-          <strong>
-            {telebirrNumber ||
-              "Admin የTelebirr ቁጥር አላስገባም"}
-          </strong>{" "}
-          ይላኩ።
-          <br />
-          2. የTransaction Reference ያስገቡ።
-          <br />
-          3. Admin ካረጋገጠ Wallet ይጨምራል።
-        </p>
+            <p
+              className="hero-description"
+              style={{ margin: "6px 0 0" }}
+            >
+              💰 Wallet፦{" "}
+              <strong>
+                {loading
+                  ? "..."
+                  : formatMoney(balance)}
+              </strong>
+            </p>
+          </div>
 
-        <input
-          type="number"
-          min="1"
-          step="0.01"
-          value={depositAmount}
-          onChange={(event) =>
-            setDepositAmount(
-              event.target.value,
-            )
-          }
-          placeholder="Deposit amount"
-          style={{
-            minHeight: "48px",
-            borderRadius: "12px",
-            border:
-              "1px solid rgba(255,255,255,0.14)",
-            background:
-              "rgba(255,255,255,0.05)",
-            color: "inherit",
-            padding: "12px",
-            fontSize: "16px",
-            boxSizing: "border-box",
-          }}
-        />
+          {enough ? (
+            <div
+              style={infoBox(
+                "rgba(31, 143, 95, 0.12)",
+                "rgba(31, 143, 95, 0.35)",
+              )}
+            >
+              <strong>
+                ✅ Wallet ላይ በቂ ብር አለ
+              </strong>
 
-        <input
-          type="text"
-          value={reference}
-          onChange={(event) =>
-            setReference(
-              event.target.value,
-            )
-          }
-          placeholder="Telebirr Transaction Reference"
-          maxLength={200}
-          style={{
-            minHeight: "48px",
-            borderRadius: "12px",
-            border:
-              "1px solid rgba(255,255,255,0.14)",
-            background:
-              "rgba(255,255,255,0.05)",
-            color: "inherit",
-            padding: "12px",
-            fontSize: "16px",
-            boxSizing: "border-box",
-          }}
-        />
+              <p
+                className="hero-description"
+                style={{ margin: "6px 0 0" }}
+              >
+                ተጨማሪ ክፍያ አያስፈልግም። ወደ
+                ማረጋገጫ ይቀጥሉ።
+              </p>
+            </div>
+          ) : (
+            <>
+              <div
+                style={infoBox(
+                  "rgba(200, 148, 46, 0.12)",
+                  GOLD_BORDER,
+                )}
+              >
+                <strong>
+                  💳 Wallet መሙላት ያስፈልጋል
+                </strong>
 
-        <input
-          type="text"
-          required
-          value={senderName}
-          onChange={(event) =>
-            setSenderName(
-              event.target.value,
-            )
-          }
-          placeholder="ክፍያውን የላከው ሰው ስም (በTelebirr እንደሚታየው)"
-          maxLength={200}
-          style={{
-            minHeight: "48px",
-            borderRadius: "12px",
-            border:
-              "1px solid rgba(255,255,255,0.14)",
-            background:
-              "rgba(255,255,255,0.05)",
-            color: "inherit",
-            padding: "12px",
-            fontSize: "16px",
-            boxSizing: "border-box",
-          }}
-        />
+                <p
+                  className="hero-description"
+                  style={{
+                    margin: "6px 0 0",
+                  }}
+                >
+                  ቢያንስ{" "}
+                  <strong>
+                    {formatMoney(shortfall)}
+                  </strong>{" "}
+                  መላክ አለብዎት።
+                </p>
+              </div>
 
-        <button
-          className="primary-button"
-          type="submit"
-          disabled={depositing}
-        >
-          {depositing
-            ? "Deposit በመላክ ላይ..."
-            : "Wallet ላይ ገንዘብ ጨምር"}
-        </button>
-      </form>
+              <div
+                style={{
+                  ...infoBox(CREAM, GOLD_BORDER),
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "space-between",
+                  gap: "10px",
+                }}
+              >
+                <div style={{ minWidth: 0 }}>
+                  <span
+                    style={{
+                      display: "block",
+                      fontSize: "12px",
+                      opacity: 0.72,
+                    }}
+                  >
+                    TeleBirr
+                  </span>
+
+                  <strong
+                    style={{
+                      display: "block",
+                      marginTop: "3px",
+                      fontSize: "20px",
+                      wordBreak: "break-all",
+                    }}
+                  >
+                    {telebirrNumber ||
+                      "Admin የTelebirr ቁጥር አላስገባም"}
+                  </strong>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => void copyAccount()}
+                  disabled={!telebirrNumber}
+                  style={{
+                    ...secondaryButtonStyle,
+                    flexShrink: 0,
+                  }}
+                >
+                  {copied ? "✓ ተቀድቷል" : "📋 ቅዳ"}
+                </button>
+              </div>
+
+              <form
+                onSubmit={handleDeposit}
+                style={{
+                  display: "grid",
+                  gap: "10px",
+                  padding: "14px",
+                  borderRadius: "14px",
+                  background: CREAM,
+                  border: `1px solid ${GOLD_BORDER}`,
+                }}
+              >
+                <p
+                  className="hero-description"
+                  style={{ margin: 0 }}
+                >
+                  1. ከላይ ወዳለው ቁጥር በTelebirr ይላኩ።
+                  <br />
+                  2. የግብይት ቁጥሩንና የላኪውን ስም ያስገቡ።
+                  <br />
+                  3. Admin ካረጋገጠ Wallet ይጨምራል።
+                </p>
+
+                <input
+                  type="number"
+                  min="1"
+                  step="0.01"
+                  value={depositAmount}
+                  onChange={(event) =>
+                    setDepositAmount(
+                      event.target.value,
+                    )
+                  }
+                  placeholder="የላኩት የገንዘብ መጠን"
+                  style={inputStyle}
+                />
+
+                <input
+                  type="text"
+                  value={reference}
+                  onChange={(event) =>
+                    setReference(
+                      event.target.value,
+                    )
+                  }
+                  placeholder="Telebirr Transaction Reference"
+                  maxLength={200}
+                  style={inputStyle}
+                />
+
+                <input
+                  type="text"
+                  required
+                  value={senderName}
+                  onChange={(event) =>
+                    setSenderName(
+                      event.target.value,
+                    )
+                  }
+                  placeholder="ክፍያውን የላከው ሰው ስም (በTelebirr እንደሚታየው)"
+                  maxLength={200}
+                  style={inputStyle}
+                />
+
+                <button
+                  className="primary-button"
+                  type="submit"
+                  disabled={depositing}
+                >
+                  {depositing
+                    ? "Deposit በመላክ ላይ..."
+                    : "Wallet ላይ ገንዘብ ጨምር"}
+                </button>
+
+                <button
+                  type="button"
+                  disabled={loading}
+                  onClick={() => void loadWallet()}
+                  style={secondaryButtonStyle}
+                >
+                  {loading
+                    ? "በመመርመር ላይ..."
+                    : "🔄 መረጃ አድስ"}
+                </button>
+              </form>
+            </>
+          )}
+
+          <div
+            style={{
+              display: "grid",
+              gridTemplateColumns: "1fr 1fr",
+              gap: "10px",
+            }}
+          >
+            <button
+              type="button"
+              onClick={() => goToStep(1)}
+              style={secondaryButtonStyle}
+            >
+              ← ተመለስ
+            </button>
+
+            <button
+              className="primary-button"
+              type="button"
+              disabled={!enough}
+              onClick={() => goToStep(3)}
+            >
+              ቀጥል →
+            </button>
+          </div>
+        </>
+      )}
+
+      {step === 3 && (
+        <>
+          <div
+            style={infoBox(
+              "#faf3dc",
+              GOLD_BORDER,
+            )}
+          >
+            <strong>ደረጃ 3 ከ3 — የመጨረሻ ማረጋገጫ</strong>
+
+            <div
+              style={{
+                marginTop: "10px",
+                display: "grid",
+                gap: "6px",
+                fontSize: "14px",
+              }}
+            >
+              <div
+                style={{
+                  display: "flex",
+                  justifyContent: "space-between",
+                }}
+              >
+                <span>ጠቅላላ ክፍያ</span>
+                <strong>{formatMoney(entryFee)}</strong>
+              </div>
+
+              <div
+                style={{
+                  display: "flex",
+                  justifyContent: "space-between",
+                }}
+              >
+                <span>Wallet፦ አሁን</span>
+                <strong>{formatMoney(balance)}</strong>
+              </div>
+
+              <div
+                style={{
+                  display: "flex",
+                  justifyContent: "space-between",
+                  borderTop: `1px solid ${GOLD_BORDER}`,
+                  paddingTop: "6px",
+                }}
+              >
+                <span>ከክፍያ በኋላ</span>
+                <strong>
+                  {formatMoney(balance - entryFee)}
+                </strong>
+              </div>
+            </div>
+
+            <p
+              className="hero-description"
+              style={{
+                margin: "10px 0 0",
+                fontSize: "12px",
+              }}
+            >
+              ከተገዛ በኋላ ገንዘቡ አይመለስም።
+            </p>
+          </div>
+
+          <div
+            style={{
+              display: "grid",
+              gridTemplateColumns: "1fr 1fr",
+              gap: "10px",
+            }}
+          >
+            <button
+              type="button"
+              disabled={purchasing}
+              onClick={() => goToStep(2)}
+              style={secondaryButtonStyle}
+            >
+              ← ተመለስ
+            </button>
+
+            <button
+              className="primary-button"
+              type="button"
+              disabled={purchasing || !enough}
+              onClick={() =>
+                void handlePurchase()
+              }
+            >
+              {purchasing
+                ? "በመክፈል ላይ..."
+                : `${formatMoney(entryFee)} ክፈል`}
+            </button>
+          </div>
+        </>
+      )}
 
       {message && (
         <div
@@ -395,9 +786,11 @@ export default function WalletPanel({
             padding: "12px",
             borderRadius: "12px",
             background:
-              "rgba(52,211,153,0.10)",
+              "rgba(31, 143, 95, 0.12)",
             border:
-              "1px solid rgba(52,211,153,0.25)",
+              "1px solid rgba(31, 143, 95, 0.35)",
+            color: "#1f6f4a",
+            fontWeight: 700,
           }}
         >
           {message}
@@ -411,10 +804,11 @@ export default function WalletPanel({
             padding: "12px",
             borderRadius: "12px",
             background:
-              "rgba(255,80,80,0.10)",
+              "rgba(200, 50, 50, 0.10)",
             border:
-              "1px solid rgba(255,80,80,0.25)",
-            color: "#ffb4b4",
+              "1px solid rgba(200, 50, 50, 0.35)",
+            color: "#8a1f1f",
+            fontWeight: 600,
           }}
         >
           {error}
