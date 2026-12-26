@@ -8,6 +8,7 @@ import AdminPaymentSettings from "./AdminPaymentSettings";
 import AdminReferrals from "./AdminReferrals";
 import AdminWallet from "./AdminWallet";
 import AdminAccounting from "./AdminAccounting";
+import AdminBroadcast from "./AdminBroadcast";
 
 type AdminSection =
   | "payments"
@@ -16,7 +17,8 @@ type AdminSection =
   | "draw-manage"
   | "payment-settings"
   | "referrals"
-  | "accounting";
+  | "accounting"
+  | "bot";
 
 export default function AdminHub() {
   const [section, setSection] =
@@ -59,7 +61,7 @@ export default function AdminHub() {
 
           .admin-hub-tabs {
             display: grid;
-            grid-template-columns: repeat(7, minmax(0, 1fr));
+            grid-template-columns: repeat(4, minmax(0, 1fr));
             gap: 8px;
           }
 
@@ -203,6 +205,18 @@ export default function AdminHub() {
           >
             📊 ሂሳብ
           </button>
+
+          <button
+            type="button"
+            className={
+              section === "bot"
+                ? "admin-hub-tab active"
+                : "admin-hub-tab"
+            }
+            onClick={() => setSection("bot")}
+          >
+            📢 ቦት
+          </button>
         </div>
       </nav>
 
@@ -222,6 +236,8 @@ export default function AdminHub() {
         <AdminPaymentSettings />
       ) : section === "accounting" ? (
         <AdminAccounting />
+      ) : section === "bot" ? (
+        <AdminBroadcast />
       ) : (
         <AdminReferrals />
       )}
