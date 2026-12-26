@@ -1,6 +1,7 @@
 import { Router } from "express";
 import { pool } from "../db.js";
 import adminAccountingRouter from "./admin-accounting.js";
+import adminBroadcastRouter from "./admin-broadcast.js";
 import {
   requireAdmin,
   requireTelegramAuth,
@@ -12,6 +13,9 @@ router.use(requireTelegramAuth, requireAdmin);
 
 /* Accounting: /admin/analytics/accounting/... */
 router.use("/accounting", adminAccountingRouter);
+
+/* Bot tools: /admin/analytics/broadcast/... */
+router.use("/broadcast", adminBroadcastRouter);
 
 router.get("/", async (_req, res) => {
   try {
