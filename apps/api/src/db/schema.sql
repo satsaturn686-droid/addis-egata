@@ -332,3 +332,26 @@ CREATE TABLE IF NOT EXISTS expenses (
 
 CREATE INDEX IF NOT EXISTS idx_expenses_draw_id ON expenses(draw_id);
 CREATE INDEX IF NOT EXISTS idx_expenses_spent_on ON expenses(spent_on DESC);
+
+/*
+ * Pink UP bot broadcasts (admin text / poll messages).
+ * Additive only.
+ */
+CREATE TABLE IF NOT EXISTS broadcasts (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  kind TEXT NOT NULL CHECK (kind IN ('text', 'poll')),
+  message TEXT NOT NULL,
+  poll_options JSONB,
+  test_only BOOLEAN NOT NULL DEFAULT FALSE,
+  status TEXT NOT NULL DEFAULT 'sending'
+    CHECK (status IN ('sending', 'done', 'failed')),
+  total INTEGER NOT NULL DEFAULT 0,
+  sent INTEGER NOT NULL DEFAULT 0,
+  failed INTEGER NOT NULL DEFAULT 0,
+  created_by UUID REFERENCES users(id),
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  finished_at TIMESTAMPTZ
+);
+
+CREATE INDEX IF NOT EXISTS idx_broadcasts_created_at
+  ON broadcasts(created_at DESC);
