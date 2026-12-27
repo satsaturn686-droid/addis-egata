@@ -273,7 +273,7 @@ export default function WalletPanel({
       setSenderName("");
 
       setMessage(
-        "✓ Deposit ጥያቄዎ ተልኳል። Admin ካረጋገጠ በኋላ Wallet ብርዎ ይጨምራል። ከዚያ «መረጃ አድስ» ይንኩ።",
+        "✓ Deposit ጥያቄዎ ተልኳል። ቁጥርዎ ለ2 ሰዓት ተይዟል። Admin ካረጋገጠ በኋላ ቁጥርዎ ከWallet በራሱ ይገዛል፤ በ«የእኔ ቲኬቶች» ውስጥ ያዩታል።",
       );
     } catch (depositError) {
       setError(
