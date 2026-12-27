@@ -27,6 +27,10 @@ import adminDrawTestResetRouter from "./routes/admin-draw-test-reset.js";
 import winnerPayoutsRouter from "./routes/winner-payouts.js";
 import adminAnalyticsRouter from "./routes/admin-analytics.js";
 import { processScheduledDraws } from "./services/scheduled-draws.js";
+import {
+  describeAlertUser,
+  notifyAdmins,
+} from "./services/admin-alerts.js";
 
 import {
   getPayoutByTelegramUser,
@@ -118,6 +122,26 @@ async function getTodayTelegramStartCount(): Promise<number> {
   );
 
   return result.rows[0]?.count ?? 0;
+}
+
+const supportForwardLog = new Map<number, number[]>();
+
+// Max 5 forwarded messages per user per hour, so nobody can
+// flood the admins' Telegram by spamming the bot.
+function canForwardSupportMessage(telegramUserId: number): boolean {
+  const now = Date.now();
+  const recent = (supportForwardLog.get(telegramUserId) ?? []).filter(
+    (time) => now - time < 60 * 60 * 1000,
+  );
+
+  if (recent.length >= 5) {
+    supportForwardLog.set(telegramUserId, recent);
+    return false;
+  }
+
+  recent.push(now);
+  supportForwardLog.set(telegramUserId, recent);
+  return true;
 }
 
 function isTelegramAnalyticsAdmin(telegramUserId: number): boolean {
@@ -1140,6 +1164,30 @@ app.post(
         );
 
       if (telebirrHandled) {
+        return;
+      }
+
+      if (
+        !isTelegramAnalyticsAdmin(telegramUserId) &&
+        !text.startsWith("/") &&
+        text.length >= 2 &&
+        canForwardSupportMessage(telegramUserId)
+      ) {
+        void notifyAdmins(
+          `💬 አዲስ መልዕክት ከተጠቃሚ\n\nከ: ${describeAlertUser({
+            firstName: message.from?.first_name,
+            username: message.from?.username,
+          })}\n\n"${text.slice(0, 1000)}"\n\nለመመለስ ከታች ያለውን አዝራር ይጫኑ።`,
+          {
+            telegramId: telegramUserId,
+            username: message.from?.username,
+          },
+        );
+
+        await sendTelegramMessage(
+          chatId,
+          "✅ መልዕክትዎ ደርሶናል። በተቻለ ፍጥነት ምላሽ እንሰጣለን።",
+        );
         return;
       }
 
