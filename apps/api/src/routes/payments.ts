@@ -29,6 +29,10 @@ import {
 import {
   reserveAndPurchaseWithWallet,
 } from "../services/entry-wallet-purchase.js";
+import {
+  describeAlertUser,
+  notifyAdmins,
+} from "../services/admin-alerts.js";
 const router = Router();
 
 router.get(
@@ -187,6 +191,11 @@ router.post(
           senderName,
         );
 
+      void notifyAdmins(
+        `💰 አዲስ Deposit ጥያቄ\n\nተጠቃሚ: ${describeAlertUser(req.user)}\nመጠን: ${amount} ብር\nየላከው ሰው: ${senderName}\nTelebirr ማጣቀሻ: ${transactionReference}\n\nአፑን ከፍተው ያጽድቁ ወይም ውድቅ ያድርጉ።`,
+        req.user,
+      );
+
       res.status(201).json({
         deposit,
       });
@@ -328,6 +337,11 @@ router.post(
           amount,
           telebirrNumber,
         );
+
+      void notifyAdmins(
+        `🏧 አዲስ Withdraw ጥያቄ\n\nተጠቃሚ: ${describeAlertUser(req.user)}\nመጠን: ${amount} ብር\nTelebirr ቁጥር: ${telebirrNumber}\n\nአፑን ከፍተው ገንዘቡን ከላኩ በኋላ ያጽድቁ።`,
+        req.user,
+      );
 
       res.status(201).json({
         withdrawal,
@@ -662,6 +676,11 @@ router.post(
           senderName,
           receiptImageUrl,
         );
+
+      void notifyAdmins(
+        `🎟️ አዲስ የቁጥር ክፍያ ጥያቄ\n\nተጠቃሚ: ${describeAlertUser(req.user)}\nመጠን: ${payment.amount} ብር\nየላከው ሰው: ${senderName ?? "—"}\nTelebirr ማጣቀሻ: ${transactionReference}\n\nአፑን ከፍተው ያጽድቁ ወይም ውድቅ ያድርጉ።`,
+        req.user,
+      );
 
       res.status(201).json({
         payment,
