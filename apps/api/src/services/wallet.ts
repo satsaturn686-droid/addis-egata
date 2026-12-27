@@ -132,6 +132,69 @@ export async function getWallet(
   }
 }
 
+const PENDING_DEPOSIT_LOCK_HOURS = 2;
+
+/*
+ * When a deposit is submitted, keep the user's reserved
+ * (unexpired) numbers locked for PENDING_DEPOSIT_LOCK_HOURS
+ * so they are not released before the admin can approve.
+ *
+ * Only as many numbers as the wallet balance plus this
+ * deposit can actually pay for are locked, oldest first, so
+ * nobody can hold many numbers with a small deposit.
+ */
+async function extendReservationsForPendingDeposit(
+  userId: string,
+  depositAmount: number,
+): Promise<void> {
+  if (!pool) {
+    return;
+  }
+
+  await pool.query(
+    `
+      WITH wallet_bal AS (
+        SELECT COALESCE(
+          (
+            SELECT balance
+            FROM wallets
+            WHERE user_id = $1::uuid
+          ),
+          0
+        ) AS b
+      ),
+      cand AS (
+        SELECT
+          e.id,
+          SUM(d.entry_fee) OVER (
+            ORDER BY e.created_at, e.id
+          ) AS cum
+        FROM entries e
+        INNER JOIN draws d
+          ON d.id = e.draw_id
+        WHERE e.user_id = $1::uuid
+          AND e.status = 'reserved'
+          AND e.reserved_until IS NOT NULL
+          AND e.reserved_until > NOW()
+          AND d.status = 'open'
+      )
+      UPDATE entries
+      SET
+        reserved_until = GREATEST(
+          reserved_until,
+          NOW() + ($3::int * INTERVAL '1 hour')
+        ),
+        updated_at = NOW()
+      WHERE id IN (
+        SELECT cand.id
+        FROM cand, wallet_bal
+        WHERE cand.cum <= wallet_bal.b + $2::numeric
+      )
+    `,
+    [userId, depositAmount, PENDING_DEPOSIT_LOCK_HOURS],
+  );
+}
+
 export async function createWalletDeposit(
   userId: string,
   amount: number,
@@ -262,6 +325,21 @@ export async function createWalletDeposit(
       );
 
     await client.query("COMMIT");
+
+    // Best effort: keep the numbers this user is holding locked
+    // while the admin verifies the deposit. A failure here must
+    // never undo the submitted deposit.
+    try {
+      await extendReservationsForPendingDeposit(
+        userId,
+        amount,
+      );
+    } catch (lockError) {
+      console.error(
+        "Extending reservations after wallet deposit failed:",
+        lockError,
+      );
+    }
 
     return mapDeposit(result.rows[0]);
   } catch (error) {
