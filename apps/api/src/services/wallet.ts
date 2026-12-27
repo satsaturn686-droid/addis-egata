@@ -333,6 +333,57 @@ export async function getPendingWalletDeposits(): Promise<
   }));
 }
 
+/*
+ * After an admin approves a deposit, automatically buy the
+ * numbers the user is still holding (reserved, not expired,
+ * draw open), oldest first, as long as the wallet balance
+ * covers each entry fee.
+ */
+async function autoPurchaseReservedEntries(
+  userId: string,
+): Promise<void> {
+  if (!pool) {
+    return;
+  }
+
+  const reserved = await pool.query<{ id: string }>(
+    `
+      SELECT e.id
+      FROM entries e
+      INNER JOIN draws d
+        ON d.id = e.draw_id
+      WHERE e.user_id = $1
+        AND e.status = 'reserved'
+        AND (
+          e.reserved_until IS NULL
+          OR e.reserved_until > NOW()
+        )
+        AND d.status = 'open'
+      ORDER BY e.created_at ASC
+      LIMIT 20
+    `,
+    [userId],
+  );
+
+  for (const row of reserved.rows) {
+    try {
+      await purchaseEntryWithWallet(row.id, userId);
+    } catch (error) {
+      const message =
+        error instanceof Error ? error.message : "";
+
+      if (message === "INSUFFICIENT_WALLET_BALANCE") {
+        break;
+      }
+
+      console.error(
+        "Auto purchase skipped one entry:",
+        message || error,
+      );
+    }
+  }
+}
+
 export async function approveWalletDeposit(
   depositId: string,
   adminUserId: string,
@@ -540,7 +591,21 @@ try {
 }
     await client.query("COMMIT");
 
-    return mapDeposit(updated.rows[0]);
+    const approvedDeposit = mapDeposit(updated.rows[0]);
+
+    // Best effort: buy the numbers this user is still holding
+    // (reserved) from the wallet. A failure here must never
+    // undo the approved deposit.
+    try {
+      await autoPurchaseReservedEntries(deposit.user_id);
+    } catch (autoPurchaseError) {
+      console.error(
+        "Auto purchase after wallet deposit approval failed:",
+        autoPurchaseError,
+      );
+    }
+
+    return approvedDeposit;
   } catch (error) {
     await client.query("ROLLBACK");
     throw error;
