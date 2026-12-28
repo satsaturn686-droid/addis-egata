@@ -189,7 +189,7 @@ export default function UserWalletButton() {
       setError(
         loadError instanceof Error
           ? loadError.message
-          : "Wallet መረጃ መጫን አልተቻለም።",
+          : "የዋሌት መረጃ መጫን አልተቻለም።",
       );
     } finally {
       setLoading(false);
@@ -270,12 +270,12 @@ export default function UserWalletButton() {
     const trimmedReference = reference.trim();
 
     if (!Number.isFinite(numericAmount) || numericAmount <= 0) {
-      setError("ትክክለኛ የDeposit መጠን ያስገቡ።");
+      setError("ትክክለኛ የሚጨምሩትን የብር መጠን ያስገቡ።");
       return;
     }
 
     if (!trimmedReference) {
-      setError("የTelebirr Transaction Reference ያስገቡ።");
+      setError("የTelebirr ደረሰኝ ቁጥር (የግብይት ቁጥር) ያስገቡ።");
       return;
     }
 
@@ -300,7 +300,7 @@ export default function UserWalletButton() {
       setAmount("");
 
       setMessage(
-        "✓ Deposit ጥያቄዎ ተልኳል። Admin ካረጋገጠ በኋላ Wallet ብርዎ ይጨምራል።",
+        "✓ የብር መጨመር ጥያቄዎ ተልኳል። አስተዳዳሪው ካረጋገጠ በኋላ ዋሌትዎ ይጨምራል።",
       );
 
       await loadWallet();
@@ -308,7 +308,7 @@ export default function UserWalletButton() {
       setError(
         depositError instanceof Error
           ? depositError.message
-          : "Deposit ማስገባት አልተቻለም።",
+          : "ብር መጨመር አልተቻለም።",
       );
     } finally {
       setDepositing(false);
@@ -324,13 +324,13 @@ export default function UserWalletButton() {
     const number = withdrawTelebirr.trim();
 
     if (!Number.isFinite(numericAmount) || numericAmount <= 0) {
-      setError("ትክክለኛ የWithdraw መጠን ያስገቡ።");
+      setError("ትክክለኛ የሚያወጡትን የብር መጠን ያስገቡ።");
       return;
     }
 
     if (balance !== null && numericAmount > balance) {
       setError(
-        "በWallet ውስጥ ካለው ብር በላይ Withdraw ማድረግ አይችሉም።",
+        "በዋሌት ውስጥ ካለው ብር በላይ ማውጣት አይችሉም።",
       );
       return;
     }
@@ -351,7 +351,7 @@ export default function UserWalletButton() {
       setWithdrawTelebirr("");
 
       setMessage(
-        "✓ Withdraw ጥያቄዎ ተልኳል። Admin ክፍያውን ካጠናቀቀ በኋላ ይረጋገጣል።",
+        "✓ ብር የማውጣት ጥያቄዎ ተልኳል። አስተዳዳሪው ክፍያውን ካጠናቀቀ በኋላ ይረጋገጣል።",
       );
 
       await loadWallet();
@@ -359,7 +359,7 @@ export default function UserWalletButton() {
       setError(
         withdrawError instanceof Error
           ? withdrawError.message
-          : "Withdraw ማስገባት አልተቻለም።",
+          : "ብር ማውጣት አልተቻለም።",
       );
     } finally {
       setWithdrawing(false);
@@ -413,7 +413,7 @@ export default function UserWalletButton() {
         <div
           role="dialog"
           aria-modal="true"
-          aria-label="የእኔ Wallet"
+          aria-label="የእኔ ዋሌት"
           style={{
             position: "fixed",
             inset: 0,
@@ -449,13 +449,13 @@ export default function UserWalletButton() {
             >
               <div className="draw-info">
                 <p className="eyebrow">Pink UP · WALLET</p>
-                <h2 style={{ marginBottom: 0 }}>💰 የእኔ Wallet</h2>
+                <h2 style={{ marginBottom: 0 }}>💰 የእኔ ዋሌት</h2>
               </div>
 
               <button
                 type="button"
                 className="profile-button"
-                aria-label="Wallet ዝጋ"
+                aria-label="ዋሌት ዝጋ"
                 onClick={closeWallet}
               >
                 ✕
@@ -521,7 +521,7 @@ export default function UserWalletButton() {
               }}
             >
               <strong style={{ display: "block", marginBottom: "5px" }}>
-                ⏰ የDeposit / Withdraw የአገልግሎት ሰዓት
+                ⏰ ብር የመጨመርና የማውጣት አገልግሎት ሰዓት
               </strong>
 
               <div style={{ lineHeight: 1.6 }}>
@@ -549,7 +549,7 @@ export default function UserWalletButton() {
 
             <div
               role="tablist"
-              aria-label="Deposit እና Withdraw"
+              aria-label="ብር መጨመርና ማውጣት"
               style={{
                 display: "grid",
                 gridTemplateColumns: "repeat(2, minmax(0, 1fr))",
@@ -580,7 +580,7 @@ export default function UserWalletButton() {
                   fontWeight: 700,
                 }}
               >
-                💳 Deposit
+                💳 ብር ጨምር
               </button>
 
               <button
@@ -606,13 +606,13 @@ export default function UserWalletButton() {
                   fontWeight: 700,
                 }}
               >
-                💸 Withdraw
+                💸 ብር አውጣ
               </button>
             </div>
 
             {walletActionTab === "deposit" && (
               <form onSubmit={handleDeposit} style={panelStyle}>
-                <strong>💳 Wallet ላይ ገንዘብ ጨምር</strong>
+                <strong>💳 ዋሌት ላይ ገንዘብ ጨምር</strong>
 
                 <p className="hero-description" style={{ margin: 0 }}>
                   በTelebirr ወደዚህ ቁጥር ገንዘብ ይላኩ፦
@@ -653,8 +653,8 @@ export default function UserWalletButton() {
                 </div>
 
                 <p className="hero-description" style={{ margin: 0 }}>
-                  ክፍያውን ከፈጸሙ በኋላ Transaction Reference ያስገቡ።
-                  Admin ካረጋገጠ በኋላ ቀሪ ሂሳብዎ ይጨምራል።
+                  ክፍያውን ከፈጸሙ በኋላ ከTelebirr የSMS መልዕክት ወይም ደረሰኝ ላይ «የግብይት ቁጥር» (Transaction No) ያስገቡ።
+                  አስተዳዳሪው ካረጋገጠ በኋላ ቀሪ ሂሳብዎ ይጨምራል።
                 </p>
 
                 <input
@@ -664,7 +664,7 @@ export default function UserWalletButton() {
                   required
                   value={amount}
                   onChange={(event) => setAmount(event.target.value)}
-                  placeholder="የDeposit መጠን (ብር)"
+                  placeholder="የሚጨምሩት መጠን (ብር)"
                   style={fieldStyle}
                 />
 
@@ -674,7 +674,7 @@ export default function UserWalletButton() {
                   maxLength={200}
                   value={reference}
                   onChange={(event) => setReference(event.target.value)}
-                  placeholder="Telebirr Transaction Reference"
+                  placeholder="የTelebirr ደረሰኝ ቁጥር (የግብይት ቁጥር)"
                   style={fieldStyle}
                 />
 
@@ -694,15 +694,15 @@ export default function UserWalletButton() {
                   disabled={depositing}
                 >
                   {depositing
-                    ? "Deposit በመላክ ላይ..."
-                    : "Deposit ጥያቄ ላክ"}
+                    ? "በመላክ ላይ..."
+                    : "የብር መጨመር ጥያቄ ላክ"}
                 </button>
               </form>
             )}
 
             {walletActionTab === "withdraw" && (
               <form onSubmit={handleWithdraw} style={panelStyle}>
-                <strong>💸 ከWallet ገንዘብ አውጣ</strong>
+                <strong>💸 ከዋሌት ገንዘብ አውጣ</strong>
 
                 <p className="hero-description" style={{ margin: 0 }}>
                   የሚቀበሉበትን Telebirr ቁጥር ያስገቡ።
@@ -716,7 +716,7 @@ export default function UserWalletButton() {
                   required
                   value={withdrawAmount}
                   onChange={(event) => setWithdrawAmount(event.target.value)}
-                  placeholder="የWithdraw መጠን (ብር)"
+                  placeholder="የሚያወጡት መጠን (ብር)"
                   style={fieldStyle}
                 />
 
@@ -738,8 +738,8 @@ export default function UserWalletButton() {
                   disabled={withdrawing}
                 >
                   {withdrawing
-                    ? "Withdraw በመላክ ላይ..."
-                    : "💸 Withdraw ጠይቅ"}
+                    ? "በመላክ ላይ..."
+                    : "💸 ብር አውጣ ጠይቅ"}
                 </button>
               </form>
             )}
@@ -775,8 +775,8 @@ export default function UserWalletButton() {
               >
                 {([
                   ["transactions", "ሁሉም"],
-                  ["deposits", "Deposit"],
-                  ["withdrawals", "Withdraw"],
+                  ["deposits", "ብር የጨመርኩባቸው"],
+                  ["withdrawals", "ብር ያወጣሁባቸው"],
                 ] as const).map(([tab, label]) => (
                   <button
                     key={tab}
@@ -852,7 +852,7 @@ export default function UserWalletButton() {
                             <strong style={{ overflowWrap: "anywhere" }}>
                               {item.description ||
                                 item.type ||
-                                "የWallet ግብይት"}
+                                "የዋሌት ግብይት"}
                             </strong>
 
                             <strong style={{ whiteSpace: "nowrap" }}>
@@ -893,7 +893,7 @@ export default function UserWalletButton() {
                   {historyTab === "deposits" &&
                     (deposits.length === 0 ? (
                       <p className="hero-description">
-                        የDeposit ታሪክ የለም።
+                        ብር የጨመሩበት ታሪክ የለም።
                       </p>
                     ) : (
                       deposits.map((item) => (
@@ -914,7 +914,7 @@ export default function UserWalletButton() {
                             }}
                           >
                             <strong>
-                              Deposit · {formatMoney(item.amount)}
+                              ብር መጨመር · {formatMoney(item.amount)}
                             </strong>
 
                             <span
@@ -936,7 +936,7 @@ export default function UserWalletButton() {
                               overflowWrap: "anywhere",
                             }}
                           >
-                            Reference፦ {item.transactionReference}
+                            የደረሰኝ ቁጥር፦ {item.transactionReference}
                           </p>
 
                           {item.rejectionReason && (
@@ -964,7 +964,7 @@ export default function UserWalletButton() {
                   {historyTab === "withdrawals" &&
                     (withdrawals.length === 0 ? (
                       <p className="hero-description">
-                        የWithdraw ታሪክ የለም።
+                        ብር ያወጡበት ታሪክ የለም።
                       </p>
                     ) : (
                       withdrawals.map((item) => (
@@ -985,7 +985,7 @@ export default function UserWalletButton() {
                             }}
                           >
                             <strong>
-                              Withdraw · {formatMoney(item.amount)}
+                              ብር ማውጣት · {formatMoney(item.amount)}
                             </strong>
 
                             <span
