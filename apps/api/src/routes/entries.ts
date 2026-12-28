@@ -69,6 +69,18 @@ router.post(
         return;
       }
 
+      /*
+       * Admins manage the draws and must not take part in them.
+       */
+      if (req.user.isAdmin) {
+        res.status(403).json({
+          error: "ADMIN_CANNOT_PARTICIPATE",
+          message:
+            "አስተዳዳሪዎች በዕጣው መሳተፍ ወይም ቁጥር መግዛት አይችሉም።",
+        });
+        return;
+      }
+
       const drawId =
         typeof req.body?.drawId === "string"
           ? req.body.drawId.trim()
