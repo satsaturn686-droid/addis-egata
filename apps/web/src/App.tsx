@@ -735,7 +735,7 @@ function App() {
         `✓ ቁጥር ${formatDrawNumber(
           number,
           activeDraw.totalNumbers,
-        )} ተገዝቷል። በWallet የቀረ፦ ${formatMoney(
+        )} ተገዝቷል። ከዋሌት የቀረ፦ ${formatMoney(
           response.result.balance,
         )}`,
       );
@@ -1541,7 +1541,7 @@ function App() {
               className="hero-description"
               style={{ marginTop: "10px", fontSize: "12px" }}
             >
-              ቁጥር ሲነኩ በWallet ወይም ለ30 ደቂቃ በመያዝ ይቀጥላል።
+              ቁጥር ሲነኩ ከዋሌት ይገዛል ወይም ለ30 ደቂቃ ይያዛል።
             </p>
           </div>
         </div>
@@ -1566,14 +1566,14 @@ function App() {
                   ልግዛ?
                 </h3>
                 <p>
-                  {formatMoney(activeDraw.entryFee)} ከWallet
+                  {formatMoney(activeDraw.entryFee)} ከዋሌትዎ
                   ይቀነሳል።
                 </p>
               </div>
             </div>
 
             <p className="notice ok" style={{ marginTop: 0 }}>
-              Wallet፦ {formatMoney(confirmPurchase.balance)} →{" "}
+              ዋሌት፦ {formatMoney(confirmPurchase.balance)} →{" "}
               {formatMoney(
                 confirmPurchase.balance - activeDraw.entryFee,
               )}
