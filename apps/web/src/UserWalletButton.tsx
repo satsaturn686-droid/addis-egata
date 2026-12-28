@@ -532,7 +532,7 @@ export default function UserWalletButton() {
                   )}
                   {" – "}
                   {formatEthiopianClock(
-                    paymentSettings?.serviceCloseTime ?? "18:00",
+                    paymentSettings?.serviceCloseTime ?? "22:00",
                   )}
                 </strong>{" "}
                 ብቻ ይገኛሉ።
