@@ -179,7 +179,7 @@ export default function WalletPanel({
         setError(
           loadError instanceof Error
             ? loadError.message
-            : "Wallet መረጃ መጫን አልተቻለም።",
+            : "የዋሌት መረጃ መጫን አልተቻለም።",
         );
       } finally {
         setLoading(false);
@@ -238,14 +238,14 @@ export default function WalletPanel({
       amount <= 0
     ) {
       setError(
-        "ትክክለኛ የDeposit መጠን ያስገቡ።",
+        "ትክክለኛ የሚጨምሩትን የብር መጠን ያስገቡ።",
       );
       return;
     }
 
     if (!reference.trim()) {
       setError(
-        "የTelebirr Transaction Reference ያስገቡ።",
+        "የTelebirr ደረሰኝ ቁጥር (የግብይት ቁጥር) ያስገቡ።",
       );
       return;
     }
@@ -273,13 +273,13 @@ export default function WalletPanel({
       setSenderName("");
 
       setMessage(
-        "✓ Deposit ጥያቄዎ ተልኳል። ቁጥርዎ ለ2 ሰዓት ተይዟል። Admin ካረጋገጠ በኋላ ቁጥርዎ ከWallet በራሱ ይገዛል፤ በ«የእኔ ቲኬቶች» ውስጥ ያዩታል።",
+        "✓ የብር መጨመር ጥያቄዎ ተልኳል። ቁጥርዎ ለ2 ሰዓት ተይዟል። አስተዳዳሪው ካረጋገጠ በኋላ ቁጥርዎ ከዋሌትዎ በራሱ ይገዛል፤ በ«የእኔ ቲኬቶች» ውስጥ ያዩታል።",
       );
     } catch (depositError) {
       setError(
         depositError instanceof Error
           ? depositError.message
-          : "Deposit ማስገባት አልተቻለም።",
+          : "ብር መጨመር አልተቻለም።",
       );
     } finally {
       setDepositing(false);
@@ -289,7 +289,7 @@ export default function WalletPanel({
   async function handlePurchase() {
     if (balance < entryFee) {
       setError(
-        `Wallet ላይ ${formatMoney(entryFee)} ያስፈልጋል።`,
+        `በዋሌትዎ ላይ ${formatMoney(entryFee)} ያስፈልጋል።`,
       );
       return;
     }
@@ -309,7 +309,7 @@ export default function WalletPanel({
       );
 
       setMessage(
-        "✓ ቁጥሩ በWallet ተገዝቷል።",
+        "✓ ቁጥሩ ከዋሌትዎ ተገዝቷል።",
       );
 
       onPurchased(
@@ -319,7 +319,7 @@ export default function WalletPanel({
       setError(
         purchaseError instanceof Error
           ? purchaseError.message
-          : "ቁጥሩን በWallet መግዛት አልተቻለም።",
+          : "ቁጥሩን ከዋሌት መግዛት አልተቻለም።",
       );
 
       await loadWallet();
@@ -415,7 +415,7 @@ export default function WalletPanel({
                 opacity: 0.72,
               }}
             >
-              💰 Wallet ቀሪ ሂሳብ
+              💰 የዋሌት ቀሪ ሂሳብ
             </span>
 
             <strong
@@ -471,7 +471,7 @@ export default function WalletPanel({
               className="hero-description"
               style={{ margin: "6px 0 0" }}
             >
-              💰 Wallet፦{" "}
+              💰 ዋሌት፦{" "}
               <strong>
                 {loading
                   ? "..."
@@ -488,7 +488,7 @@ export default function WalletPanel({
               )}
             >
               <strong>
-                ✅ Wallet ላይ በቂ ብር አለ
+                ✅ በዋሌትዎ ላይ በቂ ብር አለ
               </strong>
 
               <p
@@ -508,7 +508,7 @@ export default function WalletPanel({
                 )}
               >
                 <strong>
-                  💳 Wallet መሙላት ያስፈልጋል
+                  💳 ዋሌት መሙላት ያስፈልጋል
                 </strong>
 
                 <p
@@ -554,7 +554,7 @@ export default function WalletPanel({
                     }}
                   >
                     {telebirrNumber ||
-                      "Admin የTelebirr ቁጥር አላስገባም"}
+                      "አስተዳዳሪው የTelebirr ቁጥር አላስገባም"}
                   </strong>
                 </div>
 
@@ -588,9 +588,9 @@ export default function WalletPanel({
                 >
                   1. ከላይ ወዳለው ቁጥር በTelebirr ይላኩ።
                   <br />
-                  2. የግብይት ቁጥሩንና የላኪውን ስም ያስገቡ።
+                  2. ከTelebirr የSMS መልዕክት ወይም ደረሰኝ ላይ «የግብይት ቁጥር» (Transaction No) ን እና የላኪውን ስም ያስገቡ።
                   <br />
-                  3. Admin ካረጋገጠ Wallet ይጨምራል።
+                  3. አስተዳዳሪው ካረጋገጠ ዋሌትዎ ይጨምራል።
                 </p>
 
                 <input
@@ -615,7 +615,7 @@ export default function WalletPanel({
                       event.target.value,
                     )
                   }
-                  placeholder="Telebirr Transaction Reference"
+                  placeholder="የTelebirr ደረሰኝ ቁጥር (የግብይት ቁጥር)"
                   maxLength={200}
                   style={inputStyle}
                 />
@@ -640,8 +640,8 @@ export default function WalletPanel({
                   disabled={depositing}
                 >
                   {depositing
-                    ? "Deposit በመላክ ላይ..."
-                    : "Wallet ላይ ገንዘብ ጨምር"}
+                    ? "በመላክ ላይ..."
+                    : "ዋሌት ላይ ገንዘብ ጨምር"}
                 </button>
 
                 <button
@@ -719,7 +719,7 @@ export default function WalletPanel({
                   justifyContent: "space-between",
                 }}
               >
-                <span>Wallet፦ አሁን</span>
+                <span>ዋሌት፦ አሁን</span>
                 <strong>{formatMoney(balance)}</strong>
               </div>
 
