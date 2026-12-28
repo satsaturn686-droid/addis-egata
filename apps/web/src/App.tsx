@@ -24,6 +24,7 @@ import {
 } from "./api";
 import PublicResults from "./PublicResults";
 import HelpGuide from "./HelpGuide";
+import OnboardingGuide from "./OnboardingGuide";
 import BottomNav from "./components/BottomNav";
 import MyTickets from "./components/MyTickets";
 import UserWalletButton from "./UserWalletButton";
@@ -968,6 +969,7 @@ function App() {
       <div className="topbar-actions">
         <UserWalletButton />
         <HelpGuide />
+        <OnboardingGuide />
 
         {user?.isAdmin && (
           <button
