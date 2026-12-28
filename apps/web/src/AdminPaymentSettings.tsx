@@ -54,7 +54,7 @@ export default function AdminPaymentSettings() {
       telebirrNumber: "",
       serviceEnabled: true,
       serviceOpenTime: "09:00",
-      serviceCloseTime: "18:00",
+      serviceCloseTime: "22:00",
       timezone: "Africa/Addis_Ababa",
       localTime: "",
       isOpen: false,
@@ -560,7 +560,7 @@ export default function AdminPaymentSettings() {
               </div>
 
               <p className="admin-payment-settings-help">
-                ነባሪ የኢትዮጵያ ሰዓት፦ ጠዋት 3:00 – ምሽት 12:00።
+                ነባሪ የኢትዮጵያ ሰዓት፦ ጠዋት 3:00 – ምሽት 4:00።
                 የመክፈቻና መዝጊያ ሰዓቶች ከታች በኢትዮጵያ አቆጣጠር
                 ይታያሉ፤ የአገልግሎቱ ስሌትና በሰርቨር የሚቀመጡ እሴቶች አይቀየሩም።
               </p>
