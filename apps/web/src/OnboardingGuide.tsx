@@ -1,7 +1,5 @@
 import { useState } from "react";
 
-const STORAGE_KEY = "pink-up-onboarding-seen";
-
 const steps = [
   {
     icon: "🎯",
@@ -31,25 +29,38 @@ const steps = [
   },
 ];
 
-function hasSeenGuide(): boolean {
+/*
+ * The guide is shown every time the app is opened, so new users
+ * always see it. This flag lives only in memory: it stops the
+ * guide from popping up again when the user moves between screens
+ * during the same visit, and resets when the app is opened again.
+ */
+let dismissedThisVisit = false;
+
+const HIDE_KEY = "pink-up-onboarding-hidden";
+
+function isHiddenForever(): boolean {
   try {
-    return window.localStorage.getItem(STORAGE_KEY) === "1";
+    return window.localStorage.getItem(HIDE_KEY) === "1";
   } catch {
     return false;
   }
 }
 
-function markGuideSeen() {
+function rememberHidden() {
   try {
-    window.localStorage.setItem(STORAGE_KEY, "1");
+    window.localStorage.setItem(HIDE_KEY, "1");
   } catch {
-    // Storage can be blocked; the guide may then show again next time.
+    // Storage can be blocked; the guide then simply shows again.
   }
 }
 
 export default function OnboardingGuide() {
-  const [open, setOpen] = useState(() => !hasSeenGuide());
+  const [open, setOpen] = useState(
+    () => !dismissedThisVisit && !isHiddenForever(),
+  );
   const [index, setIndex] = useState(0);
+  const [hideForever, setHideForever] = useState(false);
 
   if (!open) {
     return null;
@@ -59,7 +70,12 @@ export default function OnboardingGuide() {
   const isLast = index === steps.length - 1;
 
   function close() {
-    markGuideSeen();
+    dismissedThisVisit = true;
+
+    if (hideForever) {
+      rememberHidden();
+    }
+
     setOpen(false);
   }
 
@@ -134,6 +150,28 @@ export default function OnboardingGuide() {
             />
           ))}
         </div>
+
+        <label
+          style={{
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            gap: "8px",
+            fontSize: "14px",
+            color: "#cdbf94",
+            cursor: "pointer",
+          }}
+        >
+          <input
+            type="checkbox"
+            checked={hideForever}
+            onChange={(event) =>
+              setHideForever(event.target.checked)
+            }
+            style={{ width: "18px", height: "18px" }}
+          />
+          ዳግም አታሳየኝ
+        </label>
 
         <button
           type="button"
