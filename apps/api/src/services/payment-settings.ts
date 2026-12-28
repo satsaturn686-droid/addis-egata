@@ -109,7 +109,7 @@ function mapPaymentSettings(
 function defaultPaymentSettings(): PaymentSettings {
   const localTime = getLocalTime();
   const serviceOpenTime = "09:00";
-  const serviceCloseTime = "18:00";
+  const serviceCloseTime = "22:00";
 
   return {
     telebirrNumber: "",
