@@ -1145,6 +1145,16 @@ function LiveDrawing({
     (live.revealedWinnerCount === 0 ||
       msToNext <= 3500);
 
+  /*
+   * The server reveals winners from the last place up
+   * to the first place (1st comes last).
+   */
+  const nextRank = Math.max(
+    1,
+    live.totalWinnerCount -
+      live.revealedWinnerCount,
+  );
+
   const statusText =
     live.revealedWinnerCount === 0
       ? countdownSeconds > 0
@@ -1152,7 +1162,7 @@ function LiveDrawing({
         : "የመጀመሪያው ዕጣ እየወጣ ነው..."
       : live.revealedWinnerCount <
           live.totalWinnerCount
-        ? `ቀጣዩ (${live.revealedWinnerCount + 1}ኛ) ዕጣ በ${nextSeconds} ሰከንድ ውስጥ...`
+        ? `ቀጣዩ (${nextRank}ኛ) ዕጣ በ${nextSeconds} ሰከንድ ውስጥ...`
         : "ሁሉም አሸናፊዎች ተገልጠዋል።";
 
   const soundRef =
@@ -1286,9 +1296,7 @@ function LiveDrawing({
 
       {showMachine ? (
         <BingoMachine
-          nextRank={
-            live.revealedWinnerCount + 1
-          }
+          nextRank={nextRank}
           total={live.totalWinnerCount}
           maxNumber={live.eligibleEntryCount}
         />
@@ -1324,7 +1332,10 @@ function LiveDrawing({
             live.totalWinnerCount,
         }).map((_, index) => {
           const winner =
-            live.winners[index];
+            live.winners.find(
+              (item) =>
+                item.rank === index + 1,
+            );
 
           if (winner) {
             return (
@@ -1333,8 +1344,8 @@ function LiveDrawing({
                 winner={winner}
                 revealed
                 current={
-                  index ===
-                  live.winners.length - 1
+                  winner.id ===
+                  currentWinner?.id
                 }
               />
             );
