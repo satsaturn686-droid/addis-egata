@@ -342,9 +342,10 @@ onClose={() => setLiveOverlayOpen(false)}
 
             <p className="results-kicker">
               🎱{" "}
-              {Math.min(
-                liveDraw.revealedWinnerCount + 1,
-                liveDraw.totalWinnerCount,
+              {Math.max(
+                1,
+                liveDraw.totalWinnerCount -
+                  liveDraw.revealedWinnerCount,
               )}
               ኛ ዕጣ ከ{liveDraw.totalWinnerCount} እየወጣ ነው
             </p>
