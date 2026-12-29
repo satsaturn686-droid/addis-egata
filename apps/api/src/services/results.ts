@@ -1262,11 +1262,18 @@ export async function getLiveDrawState(
     }
   }
 
+  /*
+   * Winners are revealed from the last place up to the
+   * first place, so the biggest prize (1st) comes last.
+   * allWinners is sorted by rank ascending.
+   */
   const revealedWinners =
-    allWinners.slice(
-      0,
-      revealCount,
-    );
+    [...allWinners]
+      .reverse()
+      .slice(
+        0,
+        revealCount,
+      );
 
   return mapLiveState(
     row,
