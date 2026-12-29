@@ -1,4 +1,9 @@
-import { useEffect, useRef, useState } from "react";
+import {
+  useEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+} from "react";
 
 import {
   getMyWinnerIds,
@@ -204,13 +209,208 @@ function createDrawSound(): DrawSound {
   };
 }
 
+/*
+ * Number "slot machine" animation.
+ *
+ * The numbers that flip by are only decoration. The winner
+ * number is always the real result that the server already
+ * published; the animation never decides anything.
+ */
+function prefersReducedMotion(): boolean {
+  try {
+    return window.matchMedia(
+      "(prefers-reduced-motion: reduce)",
+    ).matches;
+  } catch {
+    return false;
+  }
+}
+
+function randomShownNumber(
+  max: number,
+  avoid: number,
+): number {
+  const limit = Math.max(10, Math.floor(max));
+
+  let value =
+    1 + Math.floor(Math.random() * limit);
+
+  if (value === avoid) {
+    value = (value % limit) + 1;
+  }
+
+  return value;
+}
+
+const LIVE_NUMBER_CSS = `
+  @keyframes liveNumTick {
+    0% { transform: translateY(-9px); opacity: 0.55; }
+    100% { transform: translateY(0); opacity: 1; }
+  }
+
+  @keyframes liveNumLand {
+    0% { transform: scale(0.82); }
+    55% { transform: scale(1.14); }
+    100% { transform: scale(1); }
+  }
+
+  @keyframes liveNumGlow {
+    0%, 100% { opacity: 0.45; transform: scale(0.92); }
+    50% { opacity: 0.9; transform: scale(1.08); }
+  }
+
+  @keyframes liveNumConfetti {
+    0% {
+      opacity: 1;
+      transform: translate(0, 0) rotate(0deg);
+    }
+    100% {
+      opacity: 0;
+      transform: translate(var(--dx), var(--dy)) rotate(var(--rot));
+    }
+  }
+`;
+
+const CONFETTI_COLORS = [
+  "#ff4f87",
+  "#f5c542",
+  "#ffffff",
+  "#2ecc71",
+  "#ff9ec0",
+];
+
+function NumberTile({
+  value,
+  landed,
+  rolling,
+}: {
+  value: number;
+  landed: boolean;
+  rolling: boolean;
+}) {
+  return (
+    <div
+      style={{
+        position: "relative",
+        zIndex: 1,
+        minWidth: "clamp(150px, 42vw, 200px)",
+        padding: "18px 22px",
+        display: "grid",
+        placeItems: "center",
+        borderRadius: "28px",
+        border: "3px solid rgba(245,197,66,0.95)",
+        background:
+          "linear-gradient(180deg, #ff8fb4 0%, #f0457c 55%, #c9255f 100%)",
+        boxShadow: landed
+          ? "0 0 38px rgba(245,197,66,0.55), 0 16px 40px rgba(0,0,0,0.35), inset 0 2px 0 rgba(255,255,255,0.45)"
+          : "0 0 22px rgba(245,197,66,0.3), 0 12px 30px rgba(0,0,0,0.3), inset 0 2px 0 rgba(255,255,255,0.35)",
+        animation: landed
+          ? "liveNumLand 520ms cubic-bezier(.2,.9,.3,1.2)"
+          : undefined,
+      }}
+    >
+      <strong
+        key={rolling ? value : "final"}
+        style={{
+          fontSize: "clamp(72px, 22vw, 112px)",
+          lineHeight: 1,
+          fontWeight: 950,
+          color: "#ffffff",
+          textShadow: "0 4px 0 rgba(120,10,50,0.35)",
+          fontVariantNumeric: "tabular-nums",
+          animation: rolling
+            ? "liveNumTick 70ms ease-out"
+            : undefined,
+        }}
+      >
+        {value}
+      </strong>
+    </div>
+  );
+}
+
 function WinnerBall({
   winner,
   total,
+  maxNumber = 100,
 }: {
   winner: PublicWinner;
   total: number;
+  maxNumber?: number;
 }) {
+  const [shown, setShown] = useState<number>(() =>
+    prefersReducedMotion()
+      ? winner.number
+      : randomShownNumber(maxNumber, winner.number),
+  );
+
+  const [landed, setLanded] = useState<boolean>(() =>
+    prefersReducedMotion(),
+  );
+
+  useEffect(() => {
+    if (prefersReducedMotion()) {
+      setShown(winner.number);
+      setLanded(true);
+      return;
+    }
+
+    setLanded(false);
+
+    const timers: number[] = [];
+    const steps = 16;
+    let at = 0;
+
+    for (let i = 0; i < steps; i += 1) {
+      at += 55 + i * 14;
+
+      timers.push(
+        window.setTimeout(() => {
+          setShown(
+            randomShownNumber(
+              maxNumber,
+              winner.number,
+            ),
+          );
+        }, at),
+      );
+    }
+
+    timers.push(
+      window.setTimeout(() => {
+        setShown(winner.number);
+        setLanded(true);
+      }, at + 160),
+    );
+
+    return () => {
+      timers.forEach((timer) =>
+        window.clearTimeout(timer),
+      );
+    };
+  }, [winner.id, winner.number, maxNumber]);
+
+  const particles = Array.from(
+    { length: 26 },
+    (_value, index) => {
+      const angle =
+        (index / 26) * Math.PI * 2 +
+        (index % 3) * 0.2;
+      const distance = 110 + (index % 5) * 22;
+
+      return {
+        dx: Math.cos(angle) * distance,
+        dy: Math.sin(angle) * distance - 20,
+        rot: 180 + index * 47,
+        color:
+          CONFETTI_COLORS[
+            index % CONFETTI_COLORS.length
+          ],
+        delay: (index % 4) * 0.05,
+      };
+    },
+  );
+
   return (
     <div
       className="live-ball-stage"
@@ -224,69 +424,22 @@ function WinnerBall({
         padding: "18px 0 12px",
       }}
     >
-      <style>
-        {`
-          @keyframes liveBallReveal {
-            0% {
-              opacity: 0;
-              transform: scale(0.55) rotate(-12deg);
-            }
-            65% {
-              opacity: 1;
-              transform: scale(1.08) rotate(3deg);
-            }
-            100% {
-              opacity: 1;
-              transform: scale(1) rotate(0deg);
-            }
-          }
-
-          @keyframes liveBallDrop {
-            0% {
-              opacity: 0;
-              transform: translateY(-150px) scale(0.5) rotate(-120deg);
-            }
-            55% {
-              opacity: 1;
-              transform: translateY(14px) scale(1.04) rotate(8deg);
-            }
-            75% {
-              opacity: 1;
-              transform: translateY(-8px) scale(1) rotate(-3deg);
-            }
-            100% {
-              opacity: 1;
-              transform: translateY(0) scale(1) rotate(0deg);
-            }
-          }
-
-          @keyframes liveBallGlow {
-            0%, 100% {
-              opacity: 0.45;
-              transform: scale(0.92);
-            }
-            50% {
-              opacity: 0.85;
-              transform: scale(1.08);
-            }
-          }
-        `}
-      </style>
+      <style>{LIVE_NUMBER_CSS}</style>
 
       <div
         className="live-ball-glow"
         aria-hidden="true"
         style={{
           position: "absolute",
-          top: "8px",
-          width: "230px",
-          height: "230px",
+          top: "40px",
+          width: "250px",
+          height: "250px",
           borderRadius: "50%",
           background:
             "radial-gradient(circle, rgba(214,166,59,0.32), transparent 68%)",
           filter: "blur(8px)",
           animation:
-            "liveBallGlow 2s ease-in-out infinite",
+            "liveNumGlow 2s ease-in-out infinite",
         }}
       />
 
@@ -303,80 +456,108 @@ function WinnerBall({
           fontSize: "18px",
         }}
       >
-        🎱 {winner.rank}ኛ ዕጣ
+        🎯 {winner.rank}ኛ ዕጣ
         {total > 0 ? ` ከ${total}` : ""}
       </div>
+
+      {!landed && (
+        <strong
+          style={{
+            position: "relative",
+            zIndex: 1,
+            fontSize: "17px",
+          }}
+        >
+          ዕጣው እየወጣ ነው...
+        </strong>
+      )}
 
       <div
         className="live-ball"
         aria-label={`የ${winner.rank}ኛ ዕጣ ቁጥር ${winner.number}`}
-        style={{
-          position: "relative",
-          zIndex: 1,
-          width: "clamp(170px, 48vw, 230px)",
-          height: "clamp(170px, 48vw, 230px)",
-          display: "grid",
-          placeItems: "center",
-          borderRadius: "50%",
-          border:
-            "8px solid rgba(255,255,255,0.9)",
-          background:
-            "radial-gradient(circle at 34% 25%, #ffffff 0%, #f7f7f7 13%, #dddddd 40%, #9b9b9b 69%, #444444 100%)",
-          boxShadow:
-            "inset -18px -22px 35px rgba(0,0,0,0.25), inset 14px 12px 24px rgba(255,255,255,0.72), 0 18px 45px rgba(0,0,0,0.25)",
-          animation:
-            "liveBallDrop 900ms cubic-bezier(.2,.8,.2,1)",
-        }}
+        style={{ position: "relative" }}
       >
-        <strong
-          style={{
-            fontSize:
-              "clamp(70px, 20vw, 110px)",
-            lineHeight: 1,
-            fontWeight: 950,
-            color: "#17191c",
-            textShadow:
-              "0 3px 0 rgba(255,255,255,0.55)",
-          }}
-        >
-          {winner.number}
-        </strong>
+        <NumberTile
+          value={shown}
+          landed={landed}
+          rolling={!landed}
+        />
+
+        {landed && (
+          <div
+            aria-hidden="true"
+            style={{
+              position: "absolute",
+              left: "50%",
+              top: "50%",
+              width: 0,
+              height: 0,
+              zIndex: 2,
+              pointerEvents: "none",
+            }}
+          >
+            {particles.map((particle, index) => (
+              <span
+                key={index}
+                style={
+                  {
+                    position: "absolute",
+                    left: "-4px",
+                    top: "-4px",
+                    width: "8px",
+                    height: "14px",
+                    borderRadius: "2px",
+                    background: particle.color,
+                    "--dx": `${particle.dx}px`,
+                    "--dy": `${particle.dy}px`,
+                    "--rot": `${particle.rot}deg`,
+                    animation: `liveNumConfetti 1500ms ease-out ${particle.delay}s forwards`,
+                  } as CSSProperties
+                }
+              />
+            ))}
+          </div>
+        )}
       </div>
 
-      <span
-        className="live-ball-label"
-        style={{
-          fontWeight: 900,
-          fontSize: "14px",
-          textAlign: "center",
-        }}
-      >
-        አሸናፊ ቁጥር
-      </span>
+      {landed && (
+        <>
+          <span
+            className="live-ball-label"
+            style={{
+              fontWeight: 900,
+              fontSize: "14px",
+              textAlign: "center",
+            }}
+          >
+            🎉 አሸናፊ ቁጥር
+          </span>
 
-      <strong
-        className="live-ball-name"
-        style={{
-          fontSize: "20px",
-          textAlign: "center",
-        }}
-      >
-        {getWinnerName(
-          winner.firstName,
-          winner.lastName,
-          winner.username,
-        )}
-      </strong>
+          <strong
+            className="live-ball-name"
+            style={{
+              fontSize: "20px",
+              textAlign: "center",
+            }}
+          >
+            {getWinnerName(
+              winner.firstName,
+              winner.lastName,
+              winner.username,
+            )}
+          </strong>
 
-      <span
-        className="live-ball-prize"
-        style={{
-          fontSize: "17px",
-          fontWeight: 900,
-        }}
-      >
-        🏆 {formatMoney(winner.prizeAmount)}
-      </span>
+          <span
+            className="live-ball-prize"
+            style={{
+              fontSize: "17px",
+              fontWeight: 900,
+            }}
+          >
+            🏆 {formatMoney(winner.prizeAmount)}
+          </span>
+        </>
+      )}
     </div>
   );
 }
@@ -384,154 +565,94 @@ function WinnerBall({
 function BingoMachine({
   nextRank,
   total,
+  maxNumber = 100,
 }: {
   nextRank: number;
   total: number;
+  maxNumber?: number;
 }) {
-  const colors = [
-    "#e74c3c",
-    "#f1c40f",
-    "#3498db",
-    "#2ecc71",
-    "#9b59b6",
-    "#e67e22",
-    "#1abc9c",
-    "#ecf0f1",
-    "#fd79a8",
-    "#00cec9",
-  ];
-
-  const balls = Array.from(
-    { length: 12 },
-    (_, index) => {
-      const angle =
-        (index / 12) * Math.PI * 2;
-      const radius = 28 + (index % 3) * 9;
-
-      return {
-        left:
-          50 + Math.cos(angle) * radius,
-        top:
-          50 + Math.sin(angle) * radius,
-        color:
-          colors[index % colors.length],
-        delay: (index % 6) * 0.09,
-      };
-    },
+  const [shown, setShown] = useState<number>(() =>
+    randomShownNumber(maxNumber, 0),
   );
+
+  useEffect(() => {
+    if (prefersReducedMotion()) {
+      return;
+    }
+
+    const timer = window.setInterval(() => {
+      setShown((current) =>
+        randomShownNumber(maxNumber, current),
+      );
+    }, 80);
+
+    return () => window.clearInterval(timer);
+  }, [maxNumber]);
 
   return (
     <div
       className="live-machine"
       style={{
+        position: "relative",
         display: "flex",
         flexDirection: "column",
         alignItems: "center",
-        gap: "10px",
+        gap: "12px",
         padding: "18px 0 12px",
       }}
     >
-      <style>
-        {`
-          @keyframes liveDrumSpin {
-            to { transform: rotate(360deg); }
-          }
-
-          @keyframes liveDrumBall {
-            0% { transform: translate(0, 0); }
-            25% { transform: translate(10px, -14px); }
-            50% { transform: translate(-9px, 8px); }
-            75% { transform: translate(12px, 12px); }
-            100% { transform: translate(0, 0); }
-          }
-
-          @keyframes liveDrumShake {
-            0%, 100% { transform: translateX(0); }
-            25% { transform: translateX(-2px); }
-            75% { transform: translateX(2px); }
-          }
-        `}
-      </style>
+      <style>{LIVE_NUMBER_CSS}</style>
 
       <div
         style={{
           padding: "6px 16px",
           borderRadius: "999px",
           background: "rgba(214,166,59,0.2)",
-          border:
-            "1px solid rgba(214,166,59,0.6)",
+          border: "1px solid rgba(214,166,59,0.6)",
           fontWeight: 900,
           fontSize: "18px",
         }}
       >
-        🎱 {nextRank}ኛ ዕጣ
+        🎯 {nextRank}ኛ ዕጣ
         {total > 0 ? ` ከ${total}` : ""}
-        {" "}እየተቀላቀለ ነው
       </div>
+
+      <strong style={{ fontSize: "19px" }}>
+        ዕጣው እየወጣ ነው...
+      </strong>
 
       <div
         aria-hidden="true"
-        style={{
-          position: "relative",
-          width: "clamp(170px, 48vw, 220px)",
-          height: "clamp(170px, 48vw, 220px)",
-          borderRadius: "50%",
-          border:
-            "6px solid rgba(255,255,255,0.4)",
-          background:
-            "radial-gradient(circle at 32% 25%, rgba(255,255,255,0.35), rgba(255,255,255,0.06) 60%, rgba(0,0,0,0.25) 100%)",
-          boxShadow:
-            "inset 0 0 30px rgba(255,255,255,0.18), 0 14px 36px rgba(0,0,0,0.3)",
-          overflow: "hidden",
-          animation:
-            "liveDrumShake 0.18s linear infinite",
-        }}
+        style={{ position: "relative" }}
       >
         <div
           style={{
             position: "absolute",
-            inset: 0,
+            left: "50%",
+            top: "50%",
+            width: "250px",
+            height: "250px",
+            marginLeft: "-125px",
+            marginTop: "-125px",
+            borderRadius: "50%",
+            background:
+              "radial-gradient(circle, rgba(214,166,59,0.32), transparent 68%)",
+            filter: "blur(8px)",
             animation:
-              "liveDrumSpin 1.1s linear infinite",
+              "liveNumGlow 1.4s ease-in-out infinite",
           }}
-        >
-          {balls.map((ball, index) => (
-            <span
-              key={index}
-              style={{
-                position: "absolute",
-                left: `${ball.left}%`,
-                top: `${ball.top}%`,
-                width: "30px",
-                height: "30px",
-                marginLeft: "-15px",
-                marginTop: "-15px",
-                borderRadius: "50%",
-                background: `radial-gradient(circle at 32% 28%, #ffffff 0%, ${ball.color} 55%, rgba(0,0,0,0.45) 100%)`,
-                boxShadow:
-                  "0 2px 6px rgba(0,0,0,0.35)",
-                animation: `liveDrumBall 0.45s ease-in-out ${ball.delay}s infinite`,
-              }}
-            />
-          ))}
-        </div>
+        />
+
+        <NumberTile
+          value={shown}
+          landed={false}
+          rolling
+        />
       </div>
 
-      <div
-        aria-hidden="true"
-        style={{
-          width: "46px",
-          height: "14px",
-          marginTop: "-6px",
-          borderRadius: "0 0 10px 10px",
-          background:
-            "rgba(255,255,255,0.28)",
-        }}
-      />
-
-      <strong style={{ fontSize: "16px" }}>
+      <span style={{ fontSize: "15px", fontWeight: 800 }}>
         ዕጣው ሲወጣ ይጠብቁ...
-      </strong>
+      </span>
     </div>
   );
 }
@@ -1169,11 +1290,13 @@ function LiveDrawing({
             live.revealedWinnerCount + 1
           }
           total={live.totalWinnerCount}
+          maxNumber={live.eligibleEntryCount}
         />
       ) : currentWinner ? (
         <WinnerBall
           winner={currentWinner}
           total={live.totalWinnerCount}
+          maxNumber={live.eligibleEntryCount}
         />
       ) : (
         <div className="live-draw-waiting">
