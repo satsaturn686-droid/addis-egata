@@ -7,8 +7,10 @@ import {
   type AdminDrawNumbersResponse,
 } from "./admin-draw-manage-api";
 import {
+  getManualWinnersRequest,
   registerManualSaleRequest,
   type ManualSaleResult,
+  type ManualWinner,
 } from "./admin-manual-sale-api";
 
 const MAX_PER_SALE = 20;
@@ -55,6 +57,7 @@ export default function AdminManualSale() {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState<ManualSaleResult | null>(null);
+  const [winners, setWinners] = useState<ManualWinner[]>([]);
 
   const loadNumbers = useCallback(async (id: string) => {
     if (!id) {
@@ -102,6 +105,24 @@ export default function AdminManualSale() {
             err instanceof Error ? err.message : "ዕጣዎችን መጫን አልተቻለም።",
           );
         }
+      });
+
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+
+    getManualWinnersRequest()
+      .then((list) => {
+        if (active) {
+          setWinners(list);
+        }
+      })
+      .catch(() => {
+        /* the winners list is optional; ignore load errors */
       });
 
     return () => {
@@ -351,6 +372,44 @@ export default function AdminManualSale() {
           </button>
         </div>
       ) : null}
+
+      <div style={{ ...card, marginTop: 16 }}>
+        <h3 style={{ fontSize: 16, margin: "0 0 4px" }}>
+          🏆 በእጅ የተመዘገቡ አሸናፊዎች
+        </h3>
+        <p style={{ margin: "0 0 10px", fontSize: 12, color: "#7f8b98", lineHeight: 1.6 }}>
+          ይህ ዝርዝር ለአስተዳዳሪው ብቻ ነው። ስልክ ቁጥር በህዝብ ውጤት ላይ አይታይም። ሽልማቱን በእጅ ይላኩ።
+        </p>
+
+        {winners.length === 0 ? (
+          <div style={{ color: "#aeb9c5", fontSize: 14 }}>
+            እስካሁን በእጅ የተመዘገበ አሸናፊ የለም።
+          </div>
+        ) : (
+          winners.map((winner) => (
+            <div
+              key={winner.winnerId}
+              style={{
+                borderTop: "1px solid #293442",
+                padding: "10px 0",
+                fontSize: 14,
+                lineHeight: 1.7,
+              }}
+            >
+              <strong>
+                {winner.rank}ኛ · ቁጥር {winner.number}
+              </strong>{" "}
+              — {winner.prizeAmount > 0 ? `${winner.prizeAmount} ብር` : winner.prizeName ?? "ሽልማት"}
+              <br />
+              <span style={{ color: "#f5c542" }}>🧾 {winner.contact}</span>
+              <br />
+              <span style={{ color: "#7f8b98", fontSize: 12 }}>
+                {winner.drawName}
+              </span>
+            </div>
+          ))
+        )}
+      </div>
     </section>
   );
 }
