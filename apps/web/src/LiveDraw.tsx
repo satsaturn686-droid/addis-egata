@@ -245,6 +245,39 @@ function randomShownNumber(
   return value;
 }
 
+/*
+ * Roll time of the big number: up to 100 numbers = 4 s,
+ * 1000+ numbers = 7 s, smooth in between. This is the
+ * same formula as the server (apps/api/src/services/
+ * results.ts) - keep both in sync.
+ */
+function getRollMs(numberCount: number): number {
+  const count = Number.isFinite(numberCount)
+    ? numberCount
+    : 100;
+
+  if (count <= 100) {
+    return 4000;
+  }
+
+  if (count >= 1000) {
+    return 7000;
+  }
+
+  return (
+    Math.round(
+      (4000 + ((count - 100) / 900) * 3000) / 100,
+    ) * 100
+  );
+}
+
+/* roll time + 2.5 s machine lead + 3 s to show the winner */
+function getRevealIntervalMs(
+  numberCount: number,
+): number {
+  return getRollMs(numberCount) + 5500;
+}
+
 const LIVE_NUMBER_CSS = `
   @keyframes liveNumTick {
     0% { transform: translateY(-9px); opacity: 0.55; }
@@ -354,6 +387,8 @@ function WinnerBall({
    */
   const range = Math.max(maxNumber, winner.number);
 
+  const rollMs = getRollMs(maxNumber);
+
   const [shown, setShown] = useState<number>(() =>
     prefersReducedMotion() || instant
       ? winner.number
@@ -380,11 +415,20 @@ function WinnerBall({
     setLanded(false);
 
     const timers: number[] = [];
-    const steps = 16;
+
+    /*
+     * The ticks start fast (55 ms) and slow down to
+     * 420 ms; the number of ticks is chosen so the whole
+     * roll lasts about rollMs.
+     */
+    const steps = Math.max(
+      12,
+      Math.round((2 * (rollMs - 160)) / 475),
+    );
     let at = 0;
 
     for (let i = 0; i < steps; i += 1) {
-      at += 55 + i * 14;
+      at += 55 + ((420 - 55) * i) / (steps - 1);
 
       timers.push(
         window.setTimeout(() => {
@@ -410,7 +454,7 @@ function WinnerBall({
         window.clearTimeout(timer),
       );
     };
-  }, [winner.id, winner.number, range, instant]);
+  }, [winner.id, winner.number, range, instant, rollMs]);
 
   const particles = Array.from(
     { length: 26 },
@@ -1183,7 +1227,10 @@ function LiveDrawing({
   const nextRevealAtMs =
     new Date(live.executedAt).getTime() +
     5000 +
-    live.revealedWinnerCount * 8000;
+    live.revealedWinnerCount *
+      getRevealIntervalMs(
+        live.eligibleEntryCount,
+      );
 
   const msToNext = nextRevealAtMs - now;
 
@@ -1197,7 +1244,7 @@ function LiveDrawing({
     live.revealedWinnerCount <
       live.totalWinnerCount &&
     (live.revealedWinnerCount === 0 ||
-      msToNext <= 3500);
+      msToNext <= 2500);
 
   /*
    * The server reveals winners from the last place up
@@ -1237,13 +1284,18 @@ function LiveDrawing({
     soundRef.current?.setMuted(muted);
   }, [muted]);
 
+  const ballRolling =
+    !showMachine &&
+    currentWinner !== null &&
+    landedId !== currentWinner.id;
+
   useEffect(() => {
-    if (showMachine && !muted) {
+    if ((showMachine || ballRolling) && !muted) {
       soundRef.current?.tumbleStart();
     } else {
       soundRef.current?.tumbleStop();
     }
-  }, [showMachine, muted]);
+  }, [showMachine, ballRolling, muted]);
 
   useEffect(() => {
     if (
@@ -1512,9 +1564,10 @@ export default function LiveDraw(
 
     const drawId = liveState.drawId;
 
+    /* let the last number roll, land and be seen */
     const timer = window.setTimeout(() => {
       setReleasedId(drawId);
-    }, 8000);
+    }, getRollMs(liveState.eligibleEntryCount) + 4500);
 
     return () => window.clearTimeout(timer);
   }, [
