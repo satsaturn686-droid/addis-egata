@@ -305,3 +305,87 @@ export async function registerManualSale(
     client.release();
   }
 }
+
+export type ManualWinner = {
+  winnerId: string;
+  drawId: string;
+  drawName: string;
+  prizeName: string | null;
+  rank: number;
+  prizeAmount: number;
+  number: number;
+  participantName: string;
+  contact: string;
+  selectedAt: string;
+};
+
+/*
+ * Winners who were registered by the admin (manual sale).
+ * The contact (name · phone) is for the admin only and is
+ * never part of any public result.
+ */
+export async function getManualWinners(): Promise<
+  ManualWinner[]
+> {
+  if (!pool) {
+    throw new Error("DATABASE_URL is not configured");
+  }
+
+  const result = await pool.query<{
+    winner_id: string;
+    draw_id: string;
+    draw_name: string;
+    prize_name: string | null;
+    rank: number;
+    prize_amount: string | number;
+    number: number;
+    first_name: string | null;
+    sender_name: string | null;
+    selected_at: string | Date;
+  }>(
+    `
+      SELECT
+        w.id AS winner_id,
+        d.id AS draw_id,
+        d.name AS draw_name,
+        d.prize_name,
+        w.rank,
+        w.prize_amount,
+        e.number,
+        u.first_name,
+        mp.sender_name,
+        w.selected_at
+      FROM winners w
+      INNER JOIN draws d
+        ON d.id = w.draw_id
+      INNER JOIN entries e
+        ON e.id = w.entry_id
+      INNER JOIN users u
+        ON u.id = w.user_id
+      INNER JOIN LATERAL (
+        SELECT p.sender_name
+        FROM payments p
+        WHERE p.entry_id = e.id
+          AND p.transaction_reference LIKE 'manual:%'
+        LIMIT 1
+      ) mp
+        ON TRUE
+      WHERE u.telegram_id IS NULL
+      ORDER BY w.selected_at DESC, w.rank ASC
+      LIMIT 60
+    `,
+  );
+
+  return result.rows.map((row) => ({
+    winnerId: row.winner_id,
+    drawId: row.draw_id,
+    drawName: row.draw_name,
+    prizeName: row.prize_name,
+    rank: Number(row.rank),
+    prizeAmount: Number(row.prize_amount),
+    number: Number(row.number),
+    participantName: row.first_name ?? "",
+    contact: row.sender_name ?? row.first_name ?? "",
+    selectedAt: new Date(row.selected_at).toISOString(),
+  }));
+}
