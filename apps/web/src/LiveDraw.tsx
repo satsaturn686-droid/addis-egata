@@ -1214,11 +1214,26 @@ function LiveDrawing({
   const [landedId, setLandedId] =
     useState<string | null>(null);
 
+  /*
+   * The newest winner counts as "revealed" for the
+   * counters and texts only after the big number has
+   * landed on the real result.
+   */
+  const waitingForLanding =
+    currentWinner !== null &&
+    landedId !== currentWinner.id;
+
+  const shownWinnerCount = Math.max(
+    0,
+    live.revealedWinnerCount -
+      (waitingForLanding ? 1 : 0),
+  );
+
   const progressPercent =
     live.totalWinnerCount > 0
       ? Math.min(
           100,
-          (live.revealedWinnerCount /
+          (shownWinnerCount /
             live.totalWinnerCount) *
             100,
         )
@@ -1264,7 +1279,9 @@ function LiveDrawing({
       : live.revealedWinnerCount <
           live.totalWinnerCount
         ? `ቀጣዩ (${nextRank}ኛ) ዕጣ በ${nextSeconds} ሰከንድ ውስጥ...`
-        : "ሁሉም አሸናፊዎች ተገልጠዋል።";
+        : waitingForLanding
+          ? "የመጨረሻው ዕጣ እየወጣ ነው..."
+          : "ሁሉም አሸናፊዎች ተገልጠዋል።";
 
   const soundRef =
     useRef<DrawSound | null>(null);
@@ -1285,9 +1302,7 @@ function LiveDrawing({
   }, [muted]);
 
   const ballRolling =
-    !showMachine &&
-    currentWinner !== null &&
-    landedId !== currentWinner.id;
+    !showMachine && waitingForLanding;
 
   useEffect(() => {
     if ((showMachine || ballRolling) && !muted) {
@@ -1303,27 +1318,27 @@ function LiveDrawing({
       previousCountRef.current
     ) {
       soundRef.current?.drop();
-
-      if (
-        live.revealedWinnerCount >=
-        live.totalWinnerCount
-      ) {
-        const timer = window.setTimeout(
-          () => soundRef.current?.fanfare(),
-          1200,
-        );
-
-        previousCountRef.current =
-          live.revealedWinnerCount;
-
-        return () =>
-          window.clearTimeout(timer);
-      }
     }
 
     previousCountRef.current =
       live.revealedWinnerCount;
   }, [
+    live.revealedWinnerCount,
+    live.totalWinnerCount,
+  ]);
+
+  /* the fanfare plays when the 1st place number lands */
+  useEffect(() => {
+    if (
+      currentWinner !== null &&
+      landedId === currentWinner.id &&
+      live.revealedWinnerCount >=
+        live.totalWinnerCount
+    ) {
+      soundRef.current?.fanfare();
+    }
+  }, [
+    landedId,
     live.revealedWinnerCount,
     live.totalWinnerCount,
   ]);
@@ -1355,7 +1370,7 @@ function LiveDrawing({
 
         <div className="live-draw-counter">
           <strong>
-            {live.revealedWinnerCount}
+            {shownWinnerCount}
           </strong>
 
           <span>
@@ -1376,7 +1391,7 @@ function LiveDrawing({
         </div>
 
         <span>
-          {live.revealedWinnerCount}
+          {shownWinnerCount}
           {" / "}
           {live.totalWinnerCount}
           {" አሸናፊ"}
