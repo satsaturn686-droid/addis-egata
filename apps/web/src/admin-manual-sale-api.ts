@@ -87,3 +87,52 @@ export async function registerManualSaleRequest(
 
   return (payload as { sale: ManualSaleResult }).sale;
 }
+
+export type ManualWinner = {
+  winnerId: string;
+  drawId: string;
+  drawName: string;
+  prizeName: string | null;
+  rank: number;
+  prizeAmount: number;
+  number: number;
+  participantName: string;
+  contact: string;
+  selectedAt: string;
+};
+
+export async function getManualWinnersRequest(): Promise<
+  ManualWinner[]
+> {
+  const response = await fetch(
+    `${API_BASE_URL}/admin/draw-numbers/manual-winners`,
+    {
+      method: "GET",
+      headers: {
+        Accept: "application/json",
+        "X-Telegram-Init-Data": getTelegramInitData(),
+      },
+      credentials: "include",
+    },
+  );
+
+  let payload: unknown = null;
+
+  const contentType = response.headers.get("content-type") ?? "";
+
+  if (contentType.includes("application/json")) {
+    payload = await response.json();
+  }
+
+  if (!response.ok) {
+    const errorPayload = payload as ApiError | null;
+
+    throw new Error(
+      errorPayload?.message ||
+        errorPayload?.error ||
+        `API request failed with status ${response.status}.`,
+    );
+  }
+
+  return (payload as { winners: ManualWinner[] }).winners;
+}
