@@ -230,7 +230,10 @@ function randomShownNumber(
   max: number,
   avoid: number,
 ): number {
-  const limit = Math.max(10, Math.floor(max));
+  const limit = Math.max(
+    2,
+    Number.isFinite(max) ? Math.floor(max) : 100,
+  );
 
   let value =
     1 + Math.floor(Math.random() * limit);
@@ -333,23 +336,42 @@ function WinnerBall({
   winner,
   total,
   maxNumber = 100,
+  instant = false,
+  onLanded,
 }: {
   winner: PublicWinner;
   total: number;
   maxNumber?: number;
+  /* show the final number at once, without rolling */
+  instant?: boolean;
+  /* called when the number has landed on the real result */
+  onLanded?: (winnerId: string) => void;
 }) {
+  /*
+   * The rolling numbers always stay inside the real
+   * number range of the draw (never above the highest
+   * number that exists).
+   */
+  const range = Math.max(maxNumber, winner.number);
+
   const [shown, setShown] = useState<number>(() =>
-    prefersReducedMotion()
+    prefersReducedMotion() || instant
       ? winner.number
-      : randomShownNumber(maxNumber, winner.number),
+      : randomShownNumber(range, winner.number),
   );
 
-  const [landed, setLanded] = useState<boolean>(() =>
-    prefersReducedMotion(),
+  const [landed, setLanded] = useState<boolean>(
+    () => prefersReducedMotion() || instant,
   );
 
   useEffect(() => {
-    if (prefersReducedMotion()) {
+    if (landed) {
+      onLanded?.(winner.id);
+    }
+  }, [landed, winner.id]);
+
+  useEffect(() => {
+    if (prefersReducedMotion() || instant) {
       setShown(winner.number);
       setLanded(true);
       return;
@@ -368,7 +390,7 @@ function WinnerBall({
         window.setTimeout(() => {
           setShown(
             randomShownNumber(
-              maxNumber,
+              range,
               winner.number,
             ),
           );
@@ -388,7 +410,7 @@ function WinnerBall({
         window.clearTimeout(timer),
       );
     };
-  }, [winner.id, winner.number, maxNumber]);
+  }, [winner.id, winner.number, range, instant]);
 
   const particles = Array.from(
     { length: 26 },
@@ -483,7 +505,7 @@ function WinnerBall({
           rolling={!landed}
         />
 
-        {landed && (
+        {landed && !instant && (
           <div
             aria-hidden="true"
             style={{
@@ -947,15 +969,30 @@ function CompletedDraw({
     instant,
   ]);
 
+  /*
+   * Winners are shown from the last place up to the
+   * first place, so the 1st place always comes last and
+   * stays on the big number tile at the end.
+   */
+  const revealOrder = [...result.winners].sort(
+    (a, b) => b.rank - a.rank,
+  );
+
   const latestWinner =
     visibleCount > 0
-      ? result.winners[
+      ? revealOrder[
           Math.min(
             visibleCount - 1,
-            result.winners.length - 1,
+            revealOrder.length - 1,
           )
         ]
       : null;
+
+  const visibleIds = new Set(
+    revealOrder
+      .slice(0, visibleCount)
+      .map((item) => item.id),
+  );
 
   return (
     <section
@@ -991,6 +1028,8 @@ function CompletedDraw({
         <WinnerBall
           winner={latestWinner}
           total={result.winners.length}
+          maxNumber={result.eligibleEntryCount}
+          instant={instant}
         />
       ) : (
         <div className="live-draw-waiting">
@@ -1050,16 +1089,16 @@ function CompletedDraw({
 
       <div className="live-winners-list">
         {result.winners.map(
-          (winner, index) => (
+          (winner) => (
             <WinnerRow
               key={winner.id}
               winner={winner}
-              revealed={
-                index < visibleCount
-              }
+              revealed={visibleIds.has(
+                winner.id,
+              )}
               current={
-                index ===
-                visibleCount - 1
+                winner.id ===
+                latestWinner?.id
               }
             />
           ),
@@ -1109,12 +1148,27 @@ function LiveDrawing({
       ),
     );
 
+  /*
+   * The newest revealed winner is always the one with the
+   * lowest rank so far (winners are revealed from the last
+   * place up to the 1st). This also holds once the draw is
+   * completed and the list arrives sorted 1st -> last.
+   */
   const currentWinner =
     live.winners.length > 0
-      ? live.winners[
-          live.winners.length - 1
-        ]
+      ? live.winners.reduce((best, item) =>
+          item.rank < best.rank
+            ? item
+            : best,
+        )
       : null;
+
+  /*
+   * A winner's name and number appear in the list only
+   * after the big number has landed (no spoilers).
+   */
+  const [landedId, setLandedId] =
+    useState<string | null>(null);
 
   const progressPercent =
     live.totalWinnerCount > 0
@@ -1305,6 +1359,7 @@ function LiveDrawing({
           winner={currentWinner}
           total={live.totalWinnerCount}
           maxNumber={live.eligibleEntryCount}
+          onLanded={setLandedId}
         />
       ) : (
         <div className="live-draw-waiting">
@@ -1337,7 +1392,12 @@ function LiveDrawing({
                 item.rank === index + 1,
             );
 
-          if (winner) {
+          const waitingForBall =
+            winner !== undefined &&
+            winner.id === currentWinner?.id &&
+            landedId !== winner.id;
+
+          if (winner && !waitingForBall) {
             return (
               <WinnerRow
                 key={winner.id}
