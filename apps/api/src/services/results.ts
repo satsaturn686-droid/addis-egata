@@ -92,7 +92,42 @@ type WinnerNotificationRow = {
 };
 
 const FIRST_REVEAL_DELAY_MS = 5000;
-const REVEAL_INTERVAL_MS = 8000;
+
+/*
+ * How long the big number rolls before it lands on the
+ * real winner number. Small draws (up to 100 numbers)
+ * roll 4 seconds, big draws (1000+ numbers) roll 7
+ * seconds, and in between it grows smoothly.
+ *
+ * NOTE: the same formula exists in the web app
+ * (apps/web/src/LiveDraw.tsx). Keep both in sync.
+ */
+function getRollMs(numberCount: number): number {
+  const count = Number.isFinite(numberCount)
+    ? numberCount
+    : 100;
+
+  if (count <= 100) {
+    return 4000;
+  }
+
+  if (count >= 1000) {
+    return 7000;
+  }
+
+  return (
+    Math.round(
+      (4000 + ((count - 100) / 900) * 3000) / 100,
+    ) * 100
+  );
+}
+
+/* roll time + 2.5 s machine lead + 3 s to show the winner */
+function getRevealIntervalMs(
+  numberCount: number,
+): number {
+  return getRollMs(numberCount) + 5500;
+}
 
 const TELEGRAM_BOT_TOKEN =
   process.env.TELEGRAM_BOT_TOKEN?.trim() ??
@@ -1018,6 +1053,7 @@ function getRevealCount(
   executedAt: string,
   totalWinners: number,
   nowMs: number,
+  intervalMs: number,
 ): number {
   if (
     totalWinners <= 0
@@ -1053,7 +1089,7 @@ function getRevealCount(
     Math.floor(
       (elapsed -
         FIRST_REVEAL_DELAY_MS) /
-        REVEAL_INTERVAL_MS,
+        intervalMs,
     ) + 1,
   );
 }
@@ -1061,6 +1097,7 @@ function getRevealCount(
 function getFinalRevealAtMs(
   executedAt: string,
   totalWinners: number,
+  intervalMs: number,
 ): number {
   const executedMs =
     new Date(
@@ -1088,7 +1125,7 @@ function getFinalRevealAtMs(
       0,
       totalWinners - 1,
     ) *
-      REVEAL_INTERVAL_MS
+      intervalMs
   );
 }
 
@@ -1138,17 +1175,24 @@ export async function getLiveDrawState(
   const nowMs =
     Date.now();
 
+  const revealIntervalMs =
+    getRevealIntervalMs(
+      Number(row.eligible_entry_count),
+    );
+
   const revealCount =
     getRevealCount(
       row.executed_at,
       winners.length,
       nowMs,
+      revealIntervalMs,
     );
 
   const finalRevealAtMs =
     getFinalRevealAtMs(
       row.executed_at,
       winners.length,
+      revealIntervalMs,
     );
 
   if (
