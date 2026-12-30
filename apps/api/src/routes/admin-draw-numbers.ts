@@ -10,6 +10,7 @@ import {
 } from "../services/admin-draw-numbers.js";
 
 import {
+  getManualWinners,
   registerManualSale,
 } from "../services/admin-manual-sale.js";
 
@@ -240,5 +241,29 @@ router.post(
     }
   },
 );
+
+/*
+ * Winners who were registered manually by the admin,
+ * with their contact (admin only).
+ *
+ * GET /admin/draw-numbers/manual-winners
+ */
+router.get("/manual-winners", async (_req, res) => {
+  try {
+    const winners = await getManualWinners();
+
+    res.json({ winners });
+  } catch (error) {
+    console.error(
+      "Failed to load manual winners:",
+      error,
+    );
+
+    res.status(500).json({
+      error: "MANUAL_WINNERS_FAILED",
+      message: "አሸናፊዎችን መጫን አልተቻለም።",
+    });
+  }
+});
 
 export default router;
