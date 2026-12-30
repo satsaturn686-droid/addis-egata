@@ -9,6 +9,7 @@ import AdminReferrals from "./AdminReferrals";
 import AdminWallet from "./AdminWallet";
 import AdminAccounting from "./AdminAccounting";
 import AdminBroadcast from "./AdminBroadcast";
+import AdminManualSale from "./AdminManualSale";
 
 type AdminSection =
   | "payments"
@@ -18,6 +19,7 @@ type AdminSection =
   | "payment-settings"
   | "referrals"
   | "accounting"
+  | "manual-sale"
   | "bot";
 
 export default function AdminHub() {
@@ -209,6 +211,18 @@ export default function AdminHub() {
           <button
             type="button"
             className={
+              section === "manual-sale"
+                ? "admin-hub-tab active"
+                : "admin-hub-tab"
+            }
+            onClick={() => setSection("manual-sale")}
+          >
+            🧾 ቁጥር መዝግብ
+          </button>
+
+          <button
+            type="button"
+            className={
               section === "bot"
                 ? "admin-hub-tab active"
                 : "admin-hub-tab"
@@ -236,6 +250,8 @@ export default function AdminHub() {
         <AdminPaymentSettings />
       ) : section === "accounting" ? (
         <AdminAccounting />
+      ) : section === "manual-sale" ? (
+        <AdminManualSale />
       ) : section === "bot" ? (
         <AdminBroadcast />
       ) : (
