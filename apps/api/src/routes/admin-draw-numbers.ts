@@ -9,6 +9,10 @@ import {
   getAdminDrawNumbers,
 } from "../services/admin-draw-numbers.js";
 
+import {
+  registerManualSale,
+} from "../services/admin-manual-sale.js";
+
 const router = Router();
 
 /*
@@ -85,6 +89,153 @@ router.get(
           "ADMIN_DRAW_NUMBERS_FAILED",
         message:
           "የቁጥሮችን ዝርዝር መጫን አልተቻለም።",
+      });
+    }
+  },
+);
+
+/*
+ * Manual number sale: the admin records a participant's
+ * name and numbers after receiving the money by Telebirr.
+ *
+ * POST /admin/draw-numbers/:drawId/manual-sale
+ * body: { name, phone?, reference?, numbers: number[] }
+ */
+router.post(
+  "/:drawId/manual-sale",
+  async (req, res) => {
+    try {
+      const drawId =
+        typeof req.params.drawId === "string"
+          ? req.params.drawId.trim()
+          : "";
+
+      const body = (req.body ?? {}) as {
+        name?: unknown;
+        phone?: unknown;
+        reference?: unknown;
+        numbers?: unknown;
+      };
+
+      const numbers = Array.isArray(body.numbers)
+        ? body.numbers.map((value) => Number(value))
+        : [];
+
+      if (!req.user) {
+        res.status(401).json({
+          error: "AUTH_REQUIRED",
+          message: "Authentication is required.",
+        });
+
+        return;
+      }
+
+      const result = await registerManualSale({
+        adminUserId: req.user.id,
+        drawId,
+        name:
+          typeof body.name === "string"
+            ? body.name
+            : "",
+        phone:
+          typeof body.phone === "string"
+            ? body.phone
+            : "",
+        reference:
+          typeof body.reference === "string"
+            ? body.reference
+            : "",
+        numbers,
+      });
+
+      res.status(201).json({ sale: result });
+    } catch (error) {
+      const code =
+        error instanceof Error
+          ? error.message
+          : "";
+
+      const messages: Record<
+        string,
+        { status: number; message: string }
+      > = {
+        INVALID_DRAW_ID: {
+          status: 400,
+          message: "ዕጣውን ይምረጡ።",
+        },
+        INVALID_NAME: {
+          status: 400,
+          message:
+            "የተሳታፊውን ስም ያስገቡ (ከ2 እስከ 60 ፊደል)።",
+        },
+        INVALID_PHONE: {
+          status: 400,
+          message:
+            "ስልክ ቁጥሩ ትክክል አይደለም።",
+        },
+        INVALID_REFERENCE: {
+          status: 400,
+          message:
+            "የደረሰኝ ቁጥሩ በጣም ረጅም ነው።",
+        },
+        INVALID_NUMBERS: {
+          status: 400,
+          message:
+            "ቢያንስ አንድ ቁጥር ይምረጡ (ከፍተኛው 20)።",
+        },
+        DRAW_NOT_FOUND: {
+          status: 404,
+          message: "ዕጣው አልተገኘም።",
+        },
+        DRAW_NOT_OPEN: {
+          status: 409,
+          message:
+            "ዕጣው ክፍት አይደለም፤ ቁጥር መመዝገብ አይቻልም።",
+        },
+        NUMBER_OUT_OF_RANGE: {
+          status: 400,
+          message:
+            "ከዕጣው የቁጥር ብዛት በላይ የሆነ ቁጥር አለ።",
+        },
+        INVALID_ENTRY_FEE: {
+          status: 500,
+          message: "የቁጥር ዋጋው ትክክል አይደለም።",
+        },
+      };
+
+      if (code.startsWith("NUMBER_TAKEN")) {
+        const list = code.split(":")[1] ?? "";
+
+        res.status(409).json({
+          error: "NUMBER_TAKEN",
+          message: list
+            ? `ቁጥር ${list} ቀድሞ ተይዟል ወይም ተሽጧል። ሌላ ቁጥር ይምረጡ።`
+            : "የመረጡት ቁጥር ቀድሞ ተይዟል። ዝርዝሩን አድሰው እንደገና ይሞክሩ።",
+        });
+
+        return;
+      }
+
+      const known = messages[code];
+
+      if (known) {
+        res.status(known.status).json({
+          error: code,
+          message: known.message,
+        });
+
+        return;
+      }
+
+      console.error(
+        "Failed to register manual sale:",
+        error,
+      );
+
+      res.status(500).json({
+        error: "MANUAL_SALE_FAILED",
+        message:
+          "ቁጥሩን መመዝገብ አልተቻለም። እንደገና ይሞክሩ።",
       });
     }
   },
