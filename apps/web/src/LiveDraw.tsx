@@ -1290,10 +1290,6 @@ function LiveDrawing({
     soundRef.current = createDrawSound();
   }
 
-  const previousCountRef = useRef(
-    live.revealedWinnerCount,
-  );
-
   const [muted, setMuted] =
     useState(false);
 
@@ -1312,36 +1308,26 @@ function LiveDrawing({
     }
   }, [showMachine, ballRolling, muted]);
 
-  useEffect(() => {
-    if (
-      live.revealedWinnerCount >
-      previousCountRef.current
-    ) {
-      soundRef.current?.drop();
-    }
-
-    previousCountRef.current =
-      live.revealedWinnerCount;
-  }, [
-    live.revealedWinnerCount,
-    live.totalWinnerCount,
-  ]);
-
-  /* the fanfare plays when the 1st place number lands */
+  /*
+   * Sound follows what the person sees: when a big number
+   * lands, a chime plays; when the 1st place number lands,
+   * the fanfare plays.
+   */
   useEffect(() => {
     if (
       currentWinner !== null &&
-      landedId === currentWinner.id &&
-      live.revealedWinnerCount >=
-        live.totalWinnerCount
+      landedId === currentWinner.id
     ) {
-      soundRef.current?.fanfare();
+      if (
+        live.revealedWinnerCount >=
+        live.totalWinnerCount
+      ) {
+        soundRef.current?.fanfare();
+      } else {
+        soundRef.current?.drop();
+      }
     }
-  }, [
-    landedId,
-    live.revealedWinnerCount,
-    live.totalWinnerCount,
-  ]);
+  }, [landedId]);
 
   useEffect(() => {
     return () => {
