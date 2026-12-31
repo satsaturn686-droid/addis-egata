@@ -4,7 +4,11 @@ import {
   type FormEvent,
 } from "react";
 
-import { getPaymentSettings } from "./api";
+import {
+  getDraws,
+  getMyEntries,
+  getPaymentSettings,
+} from "./api";
 
 import {
   createWalletDeposit,
@@ -146,6 +150,13 @@ export default function UserWalletButton() {
     useState<WalletPaymentSettings | null>(null);
 
   const [amount, setAmount] = useState("");
+
+  /* numbers the user is holding (reserved, not yet paid) */
+  const [held, setHeld] = useState<{
+    count: number;
+    total: number;
+    fee: number | null;
+  } | null>(null);
   const [reference, setReference] = useState("");
   const [senderName, setSenderName] = useState("");
 
@@ -185,6 +196,55 @@ export default function UserWalletButton() {
 
       setTelebirrNumber(settings.telebirrNumber);
       setPaymentSettings(settings);
+
+      /*
+       * Work out how much the held numbers cost, so the
+       * user knows the exact amount to send. A failure
+       * here only hides the hint.
+       */
+      try {
+        const [entriesResponse, drawsResponse] =
+          await Promise.all([getMyEntries(), getDraws()]);
+
+        const nowMs = Date.now();
+        const feeByDraw = new Map<string, number>();
+
+        drawsResponse.draws.forEach((draw) => {
+          if (draw.status === "open") {
+            feeByDraw.set(draw.id, Number(draw.entryFee));
+          }
+        });
+
+        const fees: number[] = [];
+
+        entriesResponse.entries.forEach((entry) => {
+          if (
+            entry.status === "reserved" &&
+            (!entry.reservedUntil ||
+              new Date(entry.reservedUntil).getTime() > nowMs)
+          ) {
+            const fee = feeByDraw.get(entry.drawId);
+
+            if (fee !== undefined && Number.isFinite(fee)) {
+              fees.push(fee);
+            }
+          }
+        });
+
+        setHeld(
+          fees.length > 0
+            ? {
+                count: fees.length,
+                total: fees.reduce((sum, fee) => sum + fee, 0),
+                fee: fees.every((fee) => fee === fees[0])
+                  ? fees[0]
+                  : null,
+              }
+            : null,
+        );
+      } catch {
+        setHeld(null);
+      }
     } catch (loadError) {
       setError(
         loadError instanceof Error
@@ -656,6 +716,67 @@ export default function UserWalletButton() {
                   ክፍያውን ከፈጸሙ በኋላ ከTelebirr የSMS መልዕክት ወይም ደረሰኝ ላይ «የግብይት ቁጥር» (Transaction No) ያስገቡ።
                   አስተዳዳሪው ካረጋገጠ በኋላ ቀሪ ሂሳብዎ ይጨምራል።
                 </p>
+
+                {held ? (
+                  <div
+                    style={{
+                      padding: "10px",
+                      borderRadius: "10px",
+                      background: "rgba(232,190,88,0.12)",
+                      border: "1px solid rgba(232,190,88,0.4)",
+                      lineHeight: 1.7,
+                      fontSize: "14px",
+                    }}
+                  >
+                    🎟️ የያዟቸው ቁጥሮች፦{" "}
+                    <strong>
+                      {held.fee !== null
+                        ? `${held.count} ቁጥር × ${held.fee.toLocaleString("en-US")} ብር = ${held.total.toLocaleString("en-US")} ብር`
+                        : `${held.count} ቁጥር = ${held.total.toLocaleString("en-US")} ብር`}
+                    </strong>
+                    <br />
+                    {balance !== null && balance >= held.total ? (
+                      <span>
+                        ✅ በዋሌትዎ ያለው ገንዘብ ለሁሉም ይበቃል፤ ተጨማሪ
+                        መጨመር አያስፈልግም።
+                      </span>
+                    ) : (
+                      <>
+                        {(() => {
+                          const needed = Math.max(
+                            0,
+                            held.total - (balance ?? 0),
+                          );
+
+                          return (
+                            <>
+                              👉 ሁሉንም ለመግዛት{" "}
+                              <strong>
+                                {needed.toLocaleString("en-US")} ብር
+                              </strong>{" "}
+                              በአንድ ጊዜ ያስገቡ።
+                              <br />
+                              <button
+                                type="button"
+                                style={{
+                                  ...secondaryButtonStyle,
+                                  minHeight: "36px",
+                                  marginTop: "6px",
+                                }}
+                                onClick={() =>
+                                  setAmount(String(needed))
+                                }
+                              >
+                                {needed.toLocaleString("en-US")} ብር
+                                አስገባ
+                              </button>
+                            </>
+                          );
+                        })()}
+                      </>
+                    )}
+                  </div>
+                ) : null}
 
                 <input
                   type="number"
