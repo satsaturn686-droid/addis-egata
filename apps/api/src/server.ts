@@ -206,7 +206,7 @@ async function sendTelegramWelcome(
   await sendTelegramMessage(
     chatId,
     "🎟️ Pink UP\n\n" +
-      "እድልህን ዲጂታል አድርግ።\n\n" +
+      "ከፒንክ ጋር ወደ ከፍታ!\n\n" +
       "🎯 የሚከፈቱ ዕጣዎችን ይመልከቱ\n" +
       "🎟️ ቁጥርዎን ይምረጡ\n" +
       "💳 በTelebirr ይክፈሉ\n" +
