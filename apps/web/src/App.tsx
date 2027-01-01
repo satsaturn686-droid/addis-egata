@@ -193,7 +193,7 @@ function Brand() {
 
       <div>
         <p className="brand">Pink UP</p>
-        <p className="tagline">እድልህን ዲጂታል አድርግ</p>
+        <p className="tagline">ከፒንክ ጋር ወደ ከፍታ!</p>
       </div>
     </div>
   );
