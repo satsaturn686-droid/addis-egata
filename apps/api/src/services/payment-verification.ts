@@ -290,7 +290,7 @@ async function getPaidCount(
   );
 }
 
-async function notifyDrawOccupancyAfterCommit(
+export async function notifyDrawOccupancyAfterCommit(
   drawId: string,
   drawFull: boolean,
 ): Promise<void> {
@@ -365,6 +365,34 @@ async function notifyDrawOccupancyAfterCommit(
         notificationDraw,
         paidCount,
         "occupancy_80",
+      );
+
+      return;
+    }
+
+    if (
+      draw.total_numbers > 0 &&
+      paidCount >=
+        draw.total_numbers * 0.7
+    ) {
+      await notifyUsersAboutDrawOccupancy(
+        notificationDraw,
+        paidCount,
+        "occupancy_70",
+      );
+
+      return;
+    }
+
+    if (
+      draw.total_numbers > 0 &&
+      paidCount >=
+        draw.total_numbers * 0.5
+    ) {
+      await notifyUsersAboutDrawOccupancy(
+        notificationDraw,
+        paidCount,
+        "occupancy_50",
       );
     }
   } catch (error) {
