@@ -16,6 +16,8 @@ type TelegramRecipient = {
 };
 
 type OccupancyNotificationEvent =
+  | "occupancy_50"
+  | "occupancy_70"
   | "occupancy_80"
   | "occupancy_90"
   | "draw_full";
@@ -39,6 +41,77 @@ function getTelegramApiUrl(
   method: string,
 ): string {
   return `https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/${method}`;
+}
+
+/*
+ * Optional public announcement group/channel.
+ *
+ * Set TELEGRAM_ANNOUNCE_CHAT_ID on the API service
+ * (for example -1001234567890 or @channel_username).
+ * When it is empty nothing is posted to any group.
+ *
+ * Mini App (web_app) buttons are not allowed in groups
+ * and channels, so a normal link button to the bot is used.
+ */
+const ANNOUNCE_CHAT_ID =
+  process.env.TELEGRAM_ANNOUNCE_CHAT_ID?.trim() ?? "";
+
+const BOT_LINK =
+  process.env.TELEGRAM_BOT_LINK?.trim() ||
+  "https://t.me/Addis_draw_bot";
+
+const GROUP_DISCLAIMER =
+  "\n\nዕጣ የዕድል ጨዋታ ነው፤ ማሸነፍ ዋስትና የለውም።";
+
+async function postToAnnouncementChat(
+  text: string,
+): Promise<void> {
+  if (!TELEGRAM_BOT_TOKEN || !ANNOUNCE_CHAT_ID) {
+    return;
+  }
+
+  try {
+    const response = await fetch(
+      getTelegramApiUrl("sendMessage"),
+      {
+        method: "POST",
+        headers: {
+          "content-type": "application/json",
+        },
+        body: JSON.stringify({
+          chat_id: ANNOUNCE_CHAT_ID,
+          text: `${text}${GROUP_DISCLAIMER}`,
+          reply_markup: {
+            inline_keyboard: [
+              [
+                {
+                  text: "🎟️ Pink UP ክፈት",
+                  url: BOT_LINK,
+                },
+              ],
+            ],
+          },
+        }),
+      },
+    );
+
+    const data = (await response.json()) as {
+      ok?: boolean;
+      description?: string;
+    };
+
+    if (!response.ok || !data.ok) {
+      console.error(
+        "Announcement chat post failed:",
+        data.description ?? response.statusText,
+      );
+    }
+  } catch (error) {
+    console.error(
+      "Announcement chat post request failed:",
+      error,
+    );
+  }
 }
 
 async function sendTelegramMessage(
@@ -185,6 +258,28 @@ function buildOccupancyNotification(
       "📊 ሙላት: 100%\n\n" +
       "🔒 ሁሉም ቁጥሮች ተይዘዋል።\n" +
       "⏳ የዕጣውን ውጤት ይጠብቁ።"
+    );
+  }
+
+  if (event === "occupancy_50") {
+    return (
+      "🟢 Pink UP — ዕጣው 50% ሞልቷል!\n\n" +
+      `🏷️ ${draw.name}\n` +
+      `👥 ተሳታፊዎች: ${paidCount} / ${draw.totalNumbers}\n` +
+      `📊 ሙላት: ${percentage}%\n` +
+      `🟢 ነፃ ቁጥሮች: ${remaining}\n\n` +
+      "🎟️ ቁጥርህን ለመምረጥ Pink UPን ክፈት።"
+    );
+  }
+
+  if (event === "occupancy_70") {
+    return (
+      "🟡 Pink UP — ዕጣው 70% ሞልቷል!\n\n" +
+      `🏷️ ${draw.name}\n` +
+      `👥 ተሳታፊዎች: ${paidCount} / ${draw.totalNumbers}\n` +
+      `📊 ሙላት: ${percentage}%\n` +
+      `🟢 ነፃ ቁጥሮች: ${remaining}\n\n` +
+      "🔥 ቁጥሮች በፍጥነት እየተያዙ ነው።"
     );
   }
 
@@ -454,6 +549,10 @@ export async function notifyUsersAboutOpenedDraw(
     return;
   }
 
+  await postToAnnouncementChat(
+    buildDrawNotification(draw),
+  );
+
   const recipients =
     await getTelegramRecipients();
 
@@ -521,6 +620,20 @@ export async function notifyUsersAboutDrawOccupancy(
     100;
 
   if (
+    event === "occupancy_50" &&
+    percentage < 50
+  ) {
+    return;
+  }
+
+  if (
+    event === "occupancy_70" &&
+    percentage < 70
+  ) {
+    return;
+  }
+
+  if (
     event === "occupancy_80" &&
     percentage < 80
   ) {
@@ -553,6 +666,32 @@ export async function notifyUsersAboutDrawOccupancy(
       `Draw occupancy notification already claimed: ${draw.id} ${event}`,
     );
 
+    return;
+  }
+
+  if (
+    event === "occupancy_50" ||
+    event === "occupancy_70" ||
+    event === "occupancy_90" ||
+    event === "draw_full"
+  ) {
+    await postToAnnouncementChat(
+      buildOccupancyNotification(
+        draw,
+        event,
+        normalizedPaidCount,
+      ),
+    );
+  }
+
+  /*
+   * 50% and 70% are announced in the group/channel only;
+   * individual users are not messaged for them.
+   */
+  if (
+    event === "occupancy_50" ||
+    event === "occupancy_70"
+  ) {
     return;
   }
 
