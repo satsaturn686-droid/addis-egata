@@ -1,4 +1,5 @@
 import { pool } from "../db.js";
+import { notifyDrawOccupancyAfterCommit } from "./payment-verification.js";
 
 /*
  * Manual number sale (admin only).
@@ -284,6 +285,15 @@ export async function registerManualSale(
     }
 
     await client.query("COMMIT");
+
+    /*
+     * Same 50% / 70% / 90% / full announcements as app sales.
+     * It handles its own errors and never affects the sale.
+     */
+    void notifyDrawOccupancyAfterCommit(
+      drawId,
+      drawStatus === "full",
+    );
 
     return {
       drawId,
